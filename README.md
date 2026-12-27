@@ -1,42 +1,42 @@
-# pl-pit-netto
+# PL UoP Brutto–Netto Calc (`pl-pit-netto`)
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+> Region: **Poland (`PL`)** · Status: **`v001 · Beta`** · [Live App](https://peterkuo.github.io/pl-pit-netto/) · [Web App Directory](https://peterkuo.github.io/webApps/)
+
+A minimalist, 100% local & offline payroll calculator for Polish employment contracts (*Umowa o pracę* — **UoP**), computing exact **Brutto → Netto** and **Netto → Brutto** take-home pay, employee ZUS (`13.71%` with 30× annual cap), NFZ health (`9%`), PIT (`12% / 32%` with `30,000 PLN` tax-free allowance and `120,000 PLN` bracket), **PPK** (`2%` employee + `1.5%` employer), and **Ulga dla młodych** (`< 26` PIT-0 up to `85,528 PLN`).
+
+## Disclaimer
+
+For local calculation reference only — not formal tax or legal advice. Constants reflect Polish UoP payroll rules for **2025–2026** (Ministerstwo Finansów, ZUS, NFZ; review due `2027-01-01`).
+
+## Features
+
+- **Exact Integer-Grosz Engine (`calc.js`)**:
+  - **Brutto → Netto** and **Netto → Brutto** reverse solver (with ±2 PLN boundary scan for 1-PLN PIT rounding jumps).
+  - **ZUS Employee (13.71%)**: Pension `9.76%` + Disability `1.50%` (capped at 30× annual base: `282,600 PLN` in 2026 / `260,190 PLN` in 2025) + Sickness `2.45%` (uncapped).
+  - **NFZ Health (9.00%)**: `9%` of `(Brutto − ZUS)`.
+  - **PIT Scale (12% / 32%)**: `30,000 PLN` annual tax-free allowance (`300 PLN/mo` via PIT-2), `120,000 PLN` bracket threshold, `250 PLN` standard or `300 PLN` commuter KUP, full PLN rounding per Ordynacja podatkowa.
+  - **Ulga dla młodych (< 26)** & **PPK (2% + 1.5%)**: Independent toggles, automatically showing the exact month in the 12-month projection where the `85,528 PLN` PIT-0 cap, `120,000 PLN` 32% bracket, or 30× ZUS cap is crossed.
+- **Payslip Breakdown, 12-Month Schedule, A4 Print & CSV**:
+  - Full monthly item-by-item payslip plus employer cost (`~20.48%` ZUS + employer PPK).
+  - 12-month Jan–Dec progression table, clean A4 printout (`@media print`), UTF-8 BOM CSV export with formula-injection escaping, and summary copy.
+- **Privacy & Offline First**:
+  - Zero server uploads, zero external runtime CDNs. Preferences stay in `localStorage`.
+  - Full standalone offline HTML (`offline.html`, `Ctrl+S` / `⌘S`).
+  - Region-locked bilingual UI (`pl` + `en` with safe fallback to `en`).
 
 ## Page views
 
-On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/pl-pit-netto/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
+On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/pl-pit-netto/`. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
 
-## Updates and offline use
-
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
-
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
-
-With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
-
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
-
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
-
-## Version history
-
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
-
-## Development
-
-Use Node.js 22.15+ or 24+ and Git. Run from the project root.
+## Development & Verification
 
 ```sh
 node tools/prepare-preview.mjs
 node --test tools/verify.mjs
+node ../webapp-kit/tools/stability-lint.mjs pl-pit-netto --strict
+node ../webapp-kit/tools/stability-smoke.mjs pl-pit-netto
 node tools/preview.mjs
 ```
-
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
-
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
 
 ## Author and license
 

@@ -1,6 +1,6 @@
 {
-  "name": "pl-pit-netto",
-  "short_name": "pl-pit-netto",
+  "name": "PL UoP Brutto-Netto Calc",
+  "short_name": "PL UoP Netto",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

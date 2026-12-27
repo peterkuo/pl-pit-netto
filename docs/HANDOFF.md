@@ -2,40 +2,61 @@
 
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **查核日期**：2026-12-28（第三期國家特化 App 產線首建 `v001 · Beta`）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定** · 地區代碼（ISO 3166-1 alpha-2）：`PL`（`index.html` 標記 `data-region="PL"`；公開清單 `webApps` 須標記 `data-region="PL"`）。
+- **適用範圍與豁免**：依 `webapp-kit/languages.md`「(A) 類硬地區限定 App 免硬翻 18 語系 UI 豁免條款」，Beta 期內文 UI 採波蘭文（`pl`）＋英文（`en`），其餘語系自動回退 `en`；依 **R127** 將 `#language` 收進「？」彈窗頂端，維持手機頂列單行 `≤ 56px`。`tools/directory-names.json` 已填齊全部 18 語系公開名稱。
+- **法規常數與免責（R130）**：`calc.js` 導出 `LAW_META = { region: 'PL', taxYear: '2025-2026', effectiveFrom: '2025-01-01', reviewDue: '2027-01-01', authority: 'Ministerstwo Finansów / ZUS / NFZ (Poland)', officialUrl: 'https://www.podatki.gov.pl/pit/' }`，並以 `Date.UTC()` 自動偵測 `reviewDue` 過期顯示低調黃條（仍開放試算）。結果區緊鄰處與「？」彈窗皆具備免責三要素。
+- **R053 / R110 導流位置**：薪資屬個人敏感試算，依 R053 將 `#share` 收進「？」彈窗頂端；依 R110 將 `#moreApps` 放於「？」彈窗底部，主頁零導離連結。
 
-## 預覽編號
+## 預覽編號與評審團 2.1 分數
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- **版號**：`v001`（`version.js` 為 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta by TaiOne`）。
+- **獨立評審團 2.1 評分**：**93 / 100（零 P0/P1）**（第 1 輪 86 分修繕桌機首屏捲動與手機 12 月份表裁字後，第 2 輪達 93 分；另微調 `#toast` 頂部錨點、`#undoBtn` 44px 熱區、`dialog form` sticky 頂列與 `#resetBtn` 右對齊）。
+- **歷史版本**：首發 `v001 · Beta`，`history/index.json` 為 `[]`，`tools/blocked-versions.json` 為 `[]`。
 
-## 歷史版本
+## 發布狀態（GH 單線解耦 R181）
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- **目前狀態**：已完成本機乾淨提交、登記 Local `catalog.mjs` 與釋放鎖，**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**。
 
-## 正式站瀏覽統計
+## 18 語系一句話自然簡介草稿（`R040` 公開清單用）
 
-- 使用 taione 的 GoatCounter，限定正式站 /pl-pit-netto/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- **en**：Calculate Polish UoP Brutto–Netto pay, ZUS 13.71%, NFZ 9%, PIT 12%/32%, PPK, and under-26 relief offline.
+- **zh-TW**：波蘭 UoP 勞動契約 Brutto–Netto 實領試算，完整涵蓋 ZUS、NFZ、PIT 12%/32%、PPK 與 26 歲以下免稅。
+- **zh-CN**：波兰 UoP 劳动合同 Brutto–Netto 实领试算，涵盖 ZUS、NFZ、PIT 12%/32%、PPK 与 26 岁以下免税。
+- **ja**：ポーランド UoP 雇用の額面・手取り計算（ZUS 13.71%・NFZ 9%・PIT 12%/32%・PPK・26歳未満非課税対応）。
+- **ko**：폴란드 UoP 근로계약 세전·세후 실수령액 계산기(ZUS 13.71%, NFZ 9%, PIT 12%/32%, PPK, 26세 미만 비과세).
+- **es**：Calcula el salario Brutto–Netto UoP en Polonia con ZUS, NFZ 9%, PIT 12%/32%, PPK y exención menor de 26 años.
+- **pt**：Calcule o salário Brutto–Netto UoP na Polônia com ZUS, NFZ 9%, PIT 12%/32%, PPK e isenção abaixo de 26 anos.
+- **fr**：Calculez le salaire brut-net UoP en Pologne (ZUS 13,71 %, NFZ 9 %, PIT 12 %/32 %, PPK et exonération moins de 26 ans).
+- **de**：Polen-UoP-Gehaltsrechner (Brutto–Netto) mit ZUS 13,71 %, NFZ 9 %, PIT 12 %/32 %, PPK & U26-Befreiung.
+- **it**：Calcola lo stipendio lordo-netto UoP in Polonia con ZUS, NFZ 9%, PIT 12%/32%, PPK ed esenzione under 26.
+- **ru**：Калькулятор зарплаты UoP в Польше (Brutto–Netto): ZUS 13,71%, NFZ 9%, PIT 12%/32%, PPK и льгота до 26 лет.
+- **tr**：Polonya UoP maaş hesaplayıcı: ZUS %13,71, NFZ %9, PIT %12/%32, PPK ve 26 yaş altı muafiyeti.
+- **ar**：حاسبة صافي راتب عقد العمل UoP في بولندا شاملة ZUS والتأمين الصحي وضريبة الدخل وPPK وإعفاء دون 26 عامًا.
+- **hi**：पोलैंड UoP वेतन (Brutto–Netto) कैलकुलेटर: ZUS 13.71%, NFZ 9%, PIT 12%/32%, PPK व <26 छूट।
+- **bn**：পোল্যান্ড UoP বেতন ক্যালকুলেটর: ZUS 13.71%, NFZ 9%, PIT 12%/32%, PPK ও ২৬ বছরের নিচে করমুক্ত সুবিধা।
+- **id**：Hitung gaji Brutto–Netto kontrak UoP Polandia lengkap dengan ZUS, NFZ 9%, PIT 12%/32%, PPK, dan bebas pajak <26.
+- **vi**：Tính lương Brutto–Netto hợp đồng UoP tại Ba Lan (ZUS 13,71%, NFZ 9%, PIT 12%/32%, PPK và miễn thuế dưới 26 tuổi).
+- **th**：คำนวณเงินเดือนสุทธิสัญญา UoP ในโปแลนด์ ครบทั้ง ZUS 13.71%, NFZ 9%, PIT 12%/32%, PPK และยกเว้นภาษีอายุน้อยกว่า 26 ปี
 
-## 共用測試清單
+## 本機預覽、測試與驗證指令
 
-依 webapp-kit 的 publishing.md 把 pl-pit-netto 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+```powershell
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node ../webapp-kit/tools/stability-lint.mjs pl-pit-netto --strict
+node ../webapp-kit/tools/stability-smoke.mjs pl-pit-netto
+node tools/preview.mjs
+```
 
-## GitHub 公開目錄與頂端驗收
+## 已測項目與結果
 
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
+- `node --test tools/verify.mjs`：20/20 PASS（`LAW_META`、UTC 過期檢查、整數 grosze 零尾差、PPK、`<26` 85,528 PLN 跨月、32% 門檻與 30× 上限、`Netto → Brutto` 反推、CSV BOM 與公式跳脫、`pl`/`en` 雙語與回退、離線單檔、`sw.js` 快取、18 語公開名稱）
+- `node ../webapp-kit/tools/stability-lint.mjs pl-pit-netto --strict`：PASS（0 error, 0 warn）
+- `node ../webapp-kit/tools/stability-smoke.mjs pl-pit-netto`：PASS（8/8 gates）
+- 無頭 Edge 實測截圖：`1280×800` 單屏收盡（`shRatio = 1.00`，`headerHeight = 44px`）、`390×844` 雙頁籤無溢位（`headerHeight = 45px`、`shRatio = 1.38` / `1.00`）。
 
-## 專案狀態
+## 已知限制與下一步
 
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- 待 GH 發布員統一建倉、啟用 Pages 與投遞 `directory-queue`。
+- 摘 `Beta` 轉正前須執行 `PERSONA-QA.md` 黑盒驗貨並評估是否補齊全 18 語系 UI。

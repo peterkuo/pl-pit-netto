@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="PL">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="pl-pit-netto — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Poland UoP (Umowa o pracę) Brutto-Netto &amp; PIT payroll calculator (ZUS 13.71%, NFZ 9%, PIT 12%/32%, PPK 2%, Ulga dla młodych &lt;26). 100% local and offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="pl-pit-netto">
-  <meta property="og:description" content="pl-pit-netto — a simple offline counter for phones, tablets and desktops.">
-  <title>pl-pit-netto</title>
+  <meta property="og:title" content="PL UoP Brutto-Netto Calc">
+  <meta property="og:description" content="Calculate Polish UoP net take-home pay, ZUS, NFZ, PIT 12%/32%, PPK, and Ulga dla młodych (&lt;26) offline.">
+  <title>PL UoP Brutto-Netto Calc</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +26,233 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">pl-pit-netto</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">PL UoP Brutto–Netto Calc</strong>
+          <span class="region-badge" dir="ltr">PL</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewWarn" class="law-warn" role="status" hidden></div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Calculator</button>
+      <button id="tabSchedule" type="button" role="tab" aria-selected="false" aria-controls="panelSchedule" data-text="tabSchedule">Payslip &amp; 12M</button>
+    </nav>
+
+    <div class="workspace" data-active-tab="calc">
+      <section id="controlsCard" class="card controls-card" aria-label="Payroll inputs">
+        <div class="field">
+          <span class="label" data-text="dirLabel">Calculation mode</span>
+          <div class="dir-row" role="group">
+            <button id="dirBrutto" type="button" class="dir-btn" aria-pressed="true" data-text="dirBrutto">Brutto → Netto</button>
+            <button id="dirNetto" type="button" class="dir-btn" aria-pressed="false" data-text="dirNetto">Netto → Brutto</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="amountLabel" for="amountInput" class="label" data-text="amountLabelBrutto">Gross monthly salary (Brutto, PLN)</label>
+          <div class="stepper">
+            <button id="amountDown" type="button" aria-label="-500 PLN">−500</button>
+            <input id="amountInput" type="number" size="1" inputmode="decimal" min="0" max="500000" step="100" value="10000" dir="ltr">
+            <button id="amountUp" type="button" aria-label="+500 PLN">+500</button>
+          </div>
+          <small id="amountSub" class="muted" data-text="amountSubBrutto">Monthly employment contract (Umowa o pracę) gross salary</small>
+          <div class="preset-row" role="group" aria-label="Quick amounts">
+            <button type="button" class="preset-btn" data-preset="4806" data-text="presetMin">4 806</button>
+            <button type="button" class="preset-btn" data-preset="8000">8 000</button>
+            <button type="button" class="preset-btn" data-preset="10000">10 000</button>
+            <button type="button" class="preset-btn" data-preset="15000">15 000</button>
+            <button type="button" class="preset-btn" data-preset="25000">25 000</button>
+          </div>
+        </div>
+
+        <div class="toggle-stack">
+          <button id="youngToggle" type="button" class="toggle-card" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+            <span class="toggle-copy">
+              <strong data-text="youngLabel">Ulga dla młodych (&lt; 26 yrs · PIT-0)</strong>
+              <small data-text="youngSub">PIT exempt up to 85,528 PLN gross/year</small>
+            </span>
+          </button>
+
+          <button id="ppkToggle" type="button" class="toggle-card" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+            <span class="toggle-copy">
+              <strong data-text="ppkLabel">PPK Pension Plan (2% + 1.5%)</strong>
+              <small data-text="ppkSub">Employee 2% from netto · Employer 1.5% taxed for PIT</small>
+            </span>
+          </button>
+        </div>
+
+        <details id="optionsBox" class="options-box">
+          <summary data-text="optionsSummary">Exceptions &amp; options (KUP, PIT-2, year, PPK %)</summary>
+          <div class="options-grid">
+            <label class="field">
+              <span data-text="kupLabel">Tax-deductible costs (KUP)</span>
+              <select id="kupSelect">
+                <option value="250" data-text="kup250">250 PLN (standard)</option>
+                <option value="300" data-text="kup300">300 PLN (commuter)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-text="pit2Label">PIT-2 (monthly tax-free reduction)</span>
+              <select id="pit2Select">
+                <option value="full" data-text="pit2Full">300 PLN / mo</option>
+                <option value="half" data-text="pit2Half">150 PLN / mo</option>
+                <option value="none" data-text="pit2None">0 PLN (none)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-text="yearLabel">Tax year (30× ZUS cap)</span>
+              <select id="yearSelect">
+                <option value="2026" data-text="year2026">2026 (282,600 PLN)</option>
+                <option value="2025" data-text="year2025">2025 (260,190 PLN)</option>
+              </select>
+            </label>
+            <div class="ppk-rates">
+              <label class="field">
+                <span data-text="ppkEmpLabel">Employee PPK (%)</span>
+                <input id="ppkEmpInput" type="number" size="1" inputmode="decimal" min="0.5" max="4.0" step="0.5" value="2.0" dir="ltr">
+              </label>
+              <label class="field">
+                <span data-text="ppkErLabel">Employer PPK (%)</span>
+                <input id="ppkErInput" type="number" size="1" inputmode="decimal" min="1.5" max="4.0" step="0.5" value="1.5" dir="ltr">
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <div class="action-row">
+          <button id="copySummary" type="button" class="btn-primary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copySummary">Copy summary</span>
+          </button>
+          <button id="printBtn" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span data-text="printA4">Print A4</span>
+          </button>
+          <button id="exportCsvBtn" type="button" class="btn-secondary" data-text="exportCsv">Export CSV</button>
+          <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+        </div>
+      </section>
+
+      <section id="heroCard" class="card hero-card" aria-live="polite">
+        <div class="hero-head">
+          <span id="heroLabel" class="label" data-text="heroLabelNetto">Take-home pay (Netto)</span>
+          <span id="bracketPill" class="status-pill" data-text="pill12">12% Bracket (I)</span>
+        </div>
+        <div class="hero-metric">
+          <output id="heroOutput" class="num" dir="ltr">7 147,39 zł</output>
+        </div>
+        <div id="heroSub" class="sub-metric num" dir="ltr"></div>
+
+        <div class="ratio-bar" aria-hidden="true">
+          <span id="segNetto" class="seg-netto"></span>
+          <span id="segZus" class="seg-zus"></span>
+          <span id="segNfz" class="seg-nfz"></span>
+          <span id="segPit" class="seg-pit"></span>
+          <span id="segPpk" class="seg-ppk"></span>
+        </div>
+
+        <div class="chips-grid">
+          <div class="chip-cell">
+            <span class="chip-dot dot-zus" data-text="chipZus">ZUS (13.71%)</span>
+            <strong id="chipZusVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+          <div class="chip-cell">
+            <span class="chip-dot dot-nfz" data-text="chipNfz">NFZ Health (9%)</span>
+            <strong id="chipNfzVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+          <div class="chip-cell">
+            <span class="chip-dot dot-pit" data-text="chipPit">PIT Advance</span>
+            <strong id="chipPitVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+          <div class="chip-cell">
+            <span id="chipFourthLabel" class="chip-dot dot-ppk" data-text="chipEmployer">Employer Cost</span>
+            <strong id="chipFourthVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+        </div>
+
+        <p id="milestoneHint" class="milestone-hint"></p>
+      </section>
+
+      <section id="detailCard" class="card detail-card" aria-label="Payslip and 12-month schedule">
+        <div class="detail-tabs" role="tablist" aria-label="Detail view">
+          <button id="subTabPayslip" type="button" role="tab" aria-selected="true" aria-controls="payslipPane" data-text="payslipTitle">Monthly Payslip Breakdown (Jan)</button>
+          <button id="subTabSchedule" type="button" role="tab" aria-selected="false" aria-controls="schedulePane" data-text="scheduleTitle">12-Month Projection (Jan–Dec, PLN)</button>
+        </div>
+
+        <div id="payslipPane" class="detail-pane is-active">
+          <h2 class="print-only-h2" data-text="payslipTitle">Monthly Payslip Breakdown (Jan)</h2>
+          <table class="payslip-table">
+            <thead>
+              <tr>
+                <th data-text="payslipColItem">Component</th>
+                <th data-text="payslipColRate">Rate / Base</th>
+                <th class="num-col" data-text="payslipColAmount">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="payslipBody"></tbody>
+          </table>
+        </div>
+
+        <div id="schedulePane" class="detail-pane">
+          <h2 class="print-only-h2" data-text="scheduleTitle">12-Month Projection (Jan–Dec, PLN)</h2>
+          <div class="table-scroll">
+            <table id="yearTable" class="year-table">
+              <thead>
+                <tr>
+                  <th class="sticky-col" data-text="colMonth">Mo</th>
+                  <th class="num-col" data-text="colNetto">Netto</th>
+                  <th class="num-col" data-text="colBrutto">Brutto</th>
+                  <th class="num-col" data-text="colZus">ZUS</th>
+                  <th class="num-col" data-text="colNfz">NFZ</th>
+                  <th class="num-col" data-text="colPit">PIT</th>
+                  <th class="num-col ppk-col" data-text="colPpk">PPK</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBody"></tbody>
+              <tfoot id="scheduleFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+    <button id="share" type="button" data-text="share">Share tool</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Statutory Basis (Poland · UoP 2025–2026)</h3>
+      <p data-text="rulesBody1"></p>
+      <p data-text="rulesBody2"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,15 +274,20 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-pit-netto&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-pit-netto&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

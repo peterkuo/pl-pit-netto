@@ -1,120 +1,1016 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="PL">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="pl-pit-netto — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Poland UoP (Umowa o pracę) Brutto-Netto &amp; PIT payroll calculator (ZUS 13.71%, NFZ 9%, PIT 12%/32%, PPK 2%, Ulga dla młodych &lt;26). 100% local and offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="pl-pit-netto">
-  <meta property="og:description" content="pl-pit-netto — a simple offline counter for phones, tablets and desktops.">
-  <title>pl-pit-netto</title>
+  <meta property="og:title" content="PL UoP Brutto-Netto Calc">
+  <meta property="og:description" content="Calculate Polish UoP net take-home pay, ZUS, NFZ, PIT 12%/32%, PPK, and Ulga dla młodych (&lt;26) offline.">
+  <title>PL UoP Brutto-Netto Calc</title>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
-[hidden] { display: none !important; }
-/* Keep the backdrop full-bleed and the header below the upper blur. */
-:root { --top-gap: 40px }
-@supports (height: 1svh) {
-  :root { --top-gap: clamp(40px,6svh,72px) }
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efede4;
+  --ink: #243028;
+  --muted: #556359;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --accent-ink: #ffffff;
+  --warn: #8c5310;
+  --warn-soft: #fbf2df;
+  --danger: #9a2e2e;
+  --line: #dfddd2;
+  --soft: #ebe8dd;
+  --c-netto: #2f5746;
+  --c-zus: #5f7a6d;
+  --c-nfz: #879e8d;
+  --c-pit: #b97c38;
+  --c-ppk: #7d6b8f;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 24px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
 }
-@media (max-width: 600px) {
-  :root { --top-gap: 12px }
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(8px, 1.5svh, 14px); }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 14px; }
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto; user-select:text; -webkit-user-select:text; pointer-events:auto; white-space:nowrap }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:min(7.4rem,100%); max-width:100%; white-space:nowrap }
-.lang-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:.75rem }
-.lang-row label { font-weight:600; flex:0 0 auto }
-.lang-row #language { flex:1 1 auto; min-width:min(7.4rem,100%); max-width:100% }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#share { display:block; width:100%; margin-top:.75rem; background:var(--line,#e5e5dc); overflow-wrap:anywhere }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.25rem }
-.footer-links a { min-height:44px; display:inline-flex; align-items:center }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
 
-#update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+* { box-sizing: border-box; }
+@media screen {
+  [hidden] { display: none !important; }
+}
 
-/* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
-#toast { display:none; position:fixed; inset:max(14px,env(safe-area-inset-top,0px)) auto auto 50%; transform:translateX(-50%); margin:0; padding:10px 16px; border:0; border-radius:999px; background:var(--ink); color:var(--surface); font-size:.94rem; max-width:min(92vw,24rem); text-align:center; box-shadow:0 6px 20px #0003; pointer-events:none; opacity:0; transition:opacity .18s ease }
-#toast:popover-open, #toast.show { display:block; opacity:1 }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.title-row strong {
+  font-size: clamp(0.96rem, 3.6vw, 1.12rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.region-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  flex: none;
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: text;
+}
+.byline { opacity: 0.85; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active { filter: brightness(0.93); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  flex: none;
+  font-weight: 700;
+  padding: 0 14px;
+}
+
+.law-warn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid #ead19a;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.tabs button {
+  background: transparent;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 9px;
+  padding: 6px 8px;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Mobile semantic tab visibility */
+.workspace[data-active-tab="calc"] #detailCard { display: none; }
+.workspace[data-active-tab="schedule"] #controlsCard,
+.workspace[data-active-tab="schedule"] #heroCard { display: none; }
+
+#heroCard { order: 1; }
+#controlsCard { order: 2; }
+#detailCard { order: 3; }
+#disclaimerShort { order: 4; }
+
+/* Desktop 2-column single-screen workspace */
+@media (min-width: 920px) {
+  body { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); padding-bottom: 10px; }
+  main { gap: 8px; }
+  .tabs { display: none; }
+  .workspace {
+    grid-template-columns: minmax(340px, 396px) minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+  }
+  .workspace[data-active-tab="calc"] #detailCard,
+  .workspace[data-active-tab="schedule"] #controlsCard,
+  .workspace[data-active-tab="schedule"] #heroCard {
+    display: grid;
+  }
+  #controlsCard { grid-column: 1; grid-row: 1 / span 2; order: 0; }
+  #disclaimerShort { grid-column: 1; grid-row: 3; order: 0; }
+  #heroCard { grid-column: 2; grid-row: 1; order: 0; gap: 5px; }
+  #detailCard { grid-column: 2; grid-row: 2 / span 2; order: 0; }
+  .card { padding: 10px 14px; gap: 6px; }
+  #heroOutput { font-size: 2.05rem; }
+  .payslip-table th, .payslip-table td { padding: 2px 6px; font-size: 0.77rem; line-height: 1.28; }
+  .year-table th, .year-table td { padding: 3.5px 6px; font-size: 0.79rem; }
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+.field > span, .label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.dir-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dir-btn {
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.dir-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.stepper button {
+  min-width: 56px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--soft);
+}
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  text-align: center;
+  font-size: 1.08rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 6px 8px;
+}
+
+.muted { margin: 0; font-size: 0.78rem; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+@media (min-width: 520px) {
+  .preset-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.preset-btn {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.preset-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.toggle-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.toggle-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: start;
+  padding: 9px 11px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.toggle-card[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.toggle-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.toggle-copy strong { font-size: 0.86rem; font-weight: 600; line-height: 1.25; }
+.toggle-copy small { font-size: 0.74rem; color: var(--muted); line-height: 1.25; }
+.toggle-card[aria-pressed="true"] .toggle-copy small { color: var(--accent); opacity: 0.9; }
+
+.check-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.check-ico .tick { opacity: 0.14; }
+.toggle-card[aria-pressed="true"] .check-ico .tick { opacity: 1; }
+
+.options-box {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.options-box summary {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.options-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 6px;
+}
+.options-grid select,
+.options-grid input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+.ppk-rates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.btn-primary {
+  flex: 1 1 8.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.btn-secondary {
+  flex: 1 1 6.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.84rem;
+  margin-inline-start: auto;
+}
+.btn-ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Hero Output Card */
+.hero-card { gap: 8px; }
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.status-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill.is-32 {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+#heroOutput {
+  display: block;
+  font-size: clamp(1.85rem, 6vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.sub-metric {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.ratio-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--soft);
+  gap: 1px;
+}
+.ratio-bar span { height: 100%; transition: width 0.18s ease; }
+.seg-netto { background: var(--c-netto); }
+.seg-zus { background: var(--c-zus); }
+.seg-nfz { background: var(--c-nfz); }
+.seg-pit { background: var(--c-pit); }
+.seg-ppk { background: var(--c-ppk); }
+
+.chips-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (min-width: 600px) {
+  .chips-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.chip-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.chip-dot {
+  font-size: 0.72rem;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.chip-dot::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex: none;
+}
+.dot-zus::before { background: var(--c-zus); }
+.dot-nfz::before { background: var(--c-nfz); }
+.dot-pit::before { background: var(--c-pit); }
+.dot-ppk::before { background: var(--c-ppk); }
+.dot-employer::before { background: transparent; border: 1.5px solid var(--muted); }
+
+.chip-cell strong {
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.milestone-hint {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.milestone-hint.is-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+/* Detail Card: Payslip & 12-Month Table */
+.detail-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--surface-alt);
+  padding: 3px;
+  border-radius: 10px;
+}
+.detail-tabs button {
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.detail-tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px #00000012;
+}
+
+.detail-pane { display: none; min-width: 0; }
+.detail-pane.is-active { display: block; }
+.print-only-h2 { display: none; margin: 0 0 8px; font-size: 0.96rem; }
+
+.payslip-table, .year-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.payslip-table th, .payslip-table td,
+.year-table th, .year-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+.payslip-table th, .year-table th {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.num-col { text-align: end !important; white-space: nowrap; }
+.row-strong td { font-weight: 700; background: var(--bg); }
+.row-accent td { font-weight: 700; color: var(--accent); background: var(--accent-soft); }
+.row-muted td { color: var(--muted); }
+.year-table.hide-ppk .ppk-col { display: none; }
+.year-table .sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+.year-table tr.is-milestone .sticky-col { background: var(--warn-soft); }
+.year-table tfoot .sticky-col { background: var(--bg); }
+.year-table tr.is-milestone td { background: var(--warn-soft); }
+.year-table tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; background: var(--bg); }
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 600px) {
+  .year-table th, .year-table td { padding: 4px 3px; font-size: 0.71rem; }
+  .table-scroll.has-overflow {
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  }
+}
+
+.disclaimer {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 2;
+  padding-bottom: 6px;
+}
+h2 { margin: 0; }
+h3 { margin: 1rem 0 .25rem; font-size: 0.98rem; }
+p { margin-top: .25rem; }
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 0.85rem;
+}
+.lang-row label { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+#language { min-width: 8.5rem; }
+
+#share { display: block; width: 100%; margin-top: .75rem; background: var(--soft); font-weight: 600; }
+
+.help-section { padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px; }
+#update:disabled { opacity: .6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .92rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: .92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: .84rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+#toast {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top, 0px) + 12px) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .9rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none; }
+#toast:popover-open, #toast.show { opacity: 1; }
+#toast.has-action { pointer-events: auto; }
+#undoBtn[hidden] { display: none; }
+#undoBtn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* R161: Force clean A4 printout regardless of active mobile/desktop tab */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  :root { background: #fff; color: #000; }
+  body { padding: 0; display: block; min-height: auto; }
+  main { width: 100%; display: block; }
+  #help, .tabs, #controlsCard, .detail-tabs, #toast, dialog { display: none !important; }
+  .workspace, .workspace[data-active-tab] { display: block !important; }
+  .card { border: 1px solid #bbb; background: #fff; padding: 10px 12px; margin-bottom: 10px; break-inside: avoid; }
+  #heroCard, #detailCard { display: grid !important; }
+  .detail-pane { display: block !important; margin-bottom: 10px; }
+  .print-only-h2 { display: block !important; }
+  .ratio-bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 </style>
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">pl-pit-netto</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">PL UoP Brutto–Netto Calc</strong>
+          <span class="region-badge" dir="ltr">PL</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewWarn" class="law-warn" role="status" hidden></div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Calculator</button>
+      <button id="tabSchedule" type="button" role="tab" aria-selected="false" aria-controls="panelSchedule" data-text="tabSchedule">Payslip &amp; 12M</button>
+    </nav>
+
+    <div class="workspace" data-active-tab="calc">
+      <section id="controlsCard" class="card controls-card" aria-label="Payroll inputs">
+        <div class="field">
+          <span class="label" data-text="dirLabel">Calculation mode</span>
+          <div class="dir-row" role="group">
+            <button id="dirBrutto" type="button" class="dir-btn" aria-pressed="true" data-text="dirBrutto">Brutto → Netto</button>
+            <button id="dirNetto" type="button" class="dir-btn" aria-pressed="false" data-text="dirNetto">Netto → Brutto</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="amountLabel" for="amountInput" class="label" data-text="amountLabelBrutto">Gross monthly salary (Brutto, PLN)</label>
+          <div class="stepper">
+            <button id="amountDown" type="button" aria-label="-500 PLN">−500</button>
+            <input id="amountInput" type="number" size="1" inputmode="decimal" min="0" max="500000" step="100" value="10000" dir="ltr">
+            <button id="amountUp" type="button" aria-label="+500 PLN">+500</button>
+          </div>
+          <small id="amountSub" class="muted" data-text="amountSubBrutto">Monthly employment contract (Umowa o pracę) gross salary</small>
+          <div class="preset-row" role="group" aria-label="Quick amounts">
+            <button type="button" class="preset-btn" data-preset="4806" data-text="presetMin">4 806</button>
+            <button type="button" class="preset-btn" data-preset="8000">8 000</button>
+            <button type="button" class="preset-btn" data-preset="10000">10 000</button>
+            <button type="button" class="preset-btn" data-preset="15000">15 000</button>
+            <button type="button" class="preset-btn" data-preset="25000">25 000</button>
+          </div>
+        </div>
+
+        <div class="toggle-stack">
+          <button id="youngToggle" type="button" class="toggle-card" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+            <span class="toggle-copy">
+              <strong data-text="youngLabel">Ulga dla młodych (&lt; 26 yrs · PIT-0)</strong>
+              <small data-text="youngSub">PIT exempt up to 85,528 PLN gross/year</small>
+            </span>
+          </button>
+
+          <button id="ppkToggle" type="button" class="toggle-card" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+            <span class="toggle-copy">
+              <strong data-text="ppkLabel">PPK Pension Plan (2% + 1.5%)</strong>
+              <small data-text="ppkSub">Employee 2% from netto · Employer 1.5% taxed for PIT</small>
+            </span>
+          </button>
+        </div>
+
+        <details id="optionsBox" class="options-box">
+          <summary data-text="optionsSummary">Exceptions &amp; options (KUP, PIT-2, year, PPK %)</summary>
+          <div class="options-grid">
+            <label class="field">
+              <span data-text="kupLabel">Tax-deductible costs (KUP)</span>
+              <select id="kupSelect">
+                <option value="250" data-text="kup250">250 PLN (standard)</option>
+                <option value="300" data-text="kup300">300 PLN (commuter)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-text="pit2Label">PIT-2 (monthly tax-free reduction)</span>
+              <select id="pit2Select">
+                <option value="full" data-text="pit2Full">300 PLN / mo</option>
+                <option value="half" data-text="pit2Half">150 PLN / mo</option>
+                <option value="none" data-text="pit2None">0 PLN (none)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-text="yearLabel">Tax year (30× ZUS cap)</span>
+              <select id="yearSelect">
+                <option value="2026" data-text="year2026">2026 (282,600 PLN)</option>
+                <option value="2025" data-text="year2025">2025 (260,190 PLN)</option>
+              </select>
+            </label>
+            <div class="ppk-rates">
+              <label class="field">
+                <span data-text="ppkEmpLabel">Employee PPK (%)</span>
+                <input id="ppkEmpInput" type="number" size="1" inputmode="decimal" min="0.5" max="4.0" step="0.5" value="2.0" dir="ltr">
+              </label>
+              <label class="field">
+                <span data-text="ppkErLabel">Employer PPK (%)</span>
+                <input id="ppkErInput" type="number" size="1" inputmode="decimal" min="1.5" max="4.0" step="0.5" value="1.5" dir="ltr">
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <div class="action-row">
+          <button id="copySummary" type="button" class="btn-primary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copySummary">Copy summary</span>
+          </button>
+          <button id="printBtn" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span data-text="printA4">Print A4</span>
+          </button>
+          <button id="exportCsvBtn" type="button" class="btn-secondary" data-text="exportCsv">Export CSV</button>
+          <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+        </div>
+      </section>
+
+      <section id="heroCard" class="card hero-card" aria-live="polite">
+        <div class="hero-head">
+          <span id="heroLabel" class="label" data-text="heroLabelNetto">Take-home pay (Netto)</span>
+          <span id="bracketPill" class="status-pill" data-text="pill12">12% Bracket (I)</span>
+        </div>
+        <div class="hero-metric">
+          <output id="heroOutput" class="num" dir="ltr">7 147,39 zł</output>
+        </div>
+        <div id="heroSub" class="sub-metric num" dir="ltr"></div>
+
+        <div class="ratio-bar" aria-hidden="true">
+          <span id="segNetto" class="seg-netto"></span>
+          <span id="segZus" class="seg-zus"></span>
+          <span id="segNfz" class="seg-nfz"></span>
+          <span id="segPit" class="seg-pit"></span>
+          <span id="segPpk" class="seg-ppk"></span>
+        </div>
+
+        <div class="chips-grid">
+          <div class="chip-cell">
+            <span class="chip-dot dot-zus" data-text="chipZus">ZUS (13.71%)</span>
+            <strong id="chipZusVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+          <div class="chip-cell">
+            <span class="chip-dot dot-nfz" data-text="chipNfz">NFZ Health (9%)</span>
+            <strong id="chipNfzVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+          <div class="chip-cell">
+            <span class="chip-dot dot-pit" data-text="chipPit">PIT Advance</span>
+            <strong id="chipPitVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+          <div class="chip-cell">
+            <span id="chipFourthLabel" class="chip-dot dot-ppk" data-text="chipEmployer">Employer Cost</span>
+            <strong id="chipFourthVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+        </div>
+
+        <p id="milestoneHint" class="milestone-hint"></p>
+      </section>
+
+      <section id="detailCard" class="card detail-card" aria-label="Payslip and 12-month schedule">
+        <div class="detail-tabs" role="tablist" aria-label="Detail view">
+          <button id="subTabPayslip" type="button" role="tab" aria-selected="true" aria-controls="payslipPane" data-text="payslipTitle">Monthly Payslip Breakdown (Jan)</button>
+          <button id="subTabSchedule" type="button" role="tab" aria-selected="false" aria-controls="schedulePane" data-text="scheduleTitle">12-Month Projection (Jan–Dec, PLN)</button>
+        </div>
+
+        <div id="payslipPane" class="detail-pane is-active">
+          <h2 class="print-only-h2" data-text="payslipTitle">Monthly Payslip Breakdown (Jan)</h2>
+          <table class="payslip-table">
+            <thead>
+              <tr>
+                <th data-text="payslipColItem">Component</th>
+                <th data-text="payslipColRate">Rate / Base</th>
+                <th class="num-col" data-text="payslipColAmount">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="payslipBody"></tbody>
+          </table>
+        </div>
+
+        <div id="schedulePane" class="detail-pane">
+          <h2 class="print-only-h2" data-text="scheduleTitle">12-Month Projection (Jan–Dec, PLN)</h2>
+          <div class="table-scroll">
+            <table id="yearTable" class="year-table">
+              <thead>
+                <tr>
+                  <th class="sticky-col" data-text="colMonth">Mo</th>
+                  <th class="num-col" data-text="colNetto">Netto</th>
+                  <th class="num-col" data-text="colBrutto">Brutto</th>
+                  <th class="num-col" data-text="colZus">ZUS</th>
+                  <th class="num-col" data-text="colNfz">NFZ</th>
+                  <th class="num-col" data-text="colPit">PIT</th>
+                  <th class="num-col ppk-col" data-text="colPpk">PPK</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBody"></tbody>
+              <tfoot id="scheduleFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+    <button id="share" type="button" data-text="share">Share tool</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Statutory Basis (Poland · UoP 2025–2026)</h3>
+      <p data-text="rulesBody1"></p>
+      <p data-text="rulesBody2"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
     <p data-text="fixedVersion"></p>
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-pit-netto&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-pit-netto&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
 Copyright (c) 2026 TaiOne
@@ -139,672 +1035,277 @@ SOFTWARE.</pre></details>
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
 <script>
 const RELEASE = 'v001';
 </script>
 <script>
 'use strict';
 
+// (A) Region-locked Poland UoP Payroll Calculator: bilingual Polish (pl) & English (en).
+// Unsupported primary browser languages fall back to English (en).
 const messages = {
-  "en": {
-    "name": "English",
-    "pastTitle": "Version history",
-    "pastCurrent": "Current version",
-    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
-    "openPast": "Open",
-    "savePast": "Download",
-    "pastAll": "Show all versions",
-    "pastLoading": "Loading…",
-    "pastEmpty": "No earlier versions available.",
-    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
-    "language": "Language",
-    "auto": "Automatic",
-    "help": "Help",
-    "close": "Close",
-    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
-    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
-    "download": "Download offline HTML",
-    "browserUpdates": "Your browser checks for updates when you open this page.",
-    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
-    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
-    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
-    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
-    "feedback": "Report issue / suggestion / wish",
-    "moreApps": "More apps by TaiOne ↗",
-    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
-    "share": "Share",
-    "shareCopied": "Link copied.",
-    "shareFailed": "Unable to share or copy the link.",
-    "clear": "Clear",
-    "checkUpdate": "Check for updates and install",
-    "checking": "Checking…",
-    "latest": "Already up to date.",
-    "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+  pl: {
+    name: 'Polski',
+    appTitle: 'Kalkulator UoP Brutto–Netto',
+    regionTag: 'Polska (UoP · PIT / ZUS)',
+    language: 'Język',
+    auto: 'Automatycznie',
+    help: 'Pomoc i przepisy',
+    close: 'Zamknij',
+    share: 'Udostępnij narzędzie',
+    shareCopied: 'Skopiowano link do narzędzia.',
+    shareFailed: 'Nie udało się udostępnić ani skopiować linku.',
+    tabCalc: 'Kalkulator',
+    tabSchedule: 'Pasek i 12 mies.',
+    dirLabel: 'Kierunek obliczeń',
+    dirBrutto: 'Brutto → Netto',
+    dirNetto: 'Netto → Brutto',
+    amountLabelBrutto: 'Wynagrodzenie brutto (PLN)',
+    amountLabelNetto: 'Oczekiwane netto „na rękę” (PLN)',
+    amountSubBrutto: 'Miesięczne wynagrodzenie brutto na umowie o pracę (UoP)',
+    amountSubNetto: 'Docelowa kwota netto do wypłaty po ZUS, NFZ, PIT i PPK',
+    presetsLabel: 'Szybkie kwoty',
+    presetMin: '4 806',
+    youngLabel: 'Ulga dla młodych (< 26 lat · PIT-0)',
+    youngSub: 'Zwolnienie z PIT do 85 528 zł brutto rocznie',
+    ppkLabel: 'Uczestnictwo w PPK (2% + 1,5%)',
+    ppkSub: 'Pracownik 2% od netto · Pracodawca 1,5% opodatkowane PIT',
+    optionsSummary: 'Parametry dodatkowe (KUP, PIT-2, rok, % PPK)',
+    kupLabel: 'Koszty uzyskania przychodu (KUP)',
+    kup250: '250 zł (standard)',
+    kup300: '300 zł (dojazd)',
+    pit2Label: 'PIT-2 (kwota zmniejszająca podatek)',
+    pit2Full: '300 zł / mies.',
+    pit2Half: '150 zł / mies.',
+    pit2None: '0 zł (brak)',
+    yearLabel: 'Rok podatkowy (limit 30× ZUS)',
+    year2026: '2026 (282 600 zł)',
+    year2025: '2025 (260 190 zł)',
+    ppkEmpLabel: 'Wpłata pracownika PPK (%)',
+    ppkErLabel: 'Wpłata pracodawcy PPK (%)',
+    copySummary: 'Kopiuj wynik',
+    copiedSummary: 'Skopiowano podsumowanie płacowe.',
+    printA4: 'Drukuj A4',
+    exportCsv: 'Eksport CSV',
+    csvExported: 'Pobrano plik CSV (12 miesięcy).',
+    resetBtn: 'Przywróć',
+    resetDone: 'Przywrócono domyślne parametry.',
+    undo: 'Cofnij',
+    restored: 'Cofnięto zmianę.',
+    heroLabelNetto: 'Do wypłaty (Netto)',
+    heroLabelBrutto: 'Wymagane Brutto (UoP)',
+    heroSubBrutto: 'Z brutto {brutto} · efektywnie {pct}% na rękę',
+    heroSubNetto: 'Aby otrzymać {netto} netto · koszt pracodawcy {employer}',
+    chipZus: 'ZUS (13,71%)',
+    chipNfz: 'Zdrowotna (9%)',
+    chipPit: 'Zaliczka PIT',
+    chipPpk: 'PPK prac. ({pct}%)',
+    chipEmployer: 'Koszt pracodawcy',
+    pillPit0: 'PIT-0 (<26 lat)',
+    pill12: 'Skala 12% (I próg)',
+    pill32: 'Skala 32% (II próg)',
+    milestoneNone: 'W skali roku mieści się w I progu 12% (bez przekroczenia limitów).',
+    milestonePit0: 'Limit ulgi 85 528 zł wyczerpie się w {month}. mies.',
+    milestone32: 'Próg 120 000 zł (32% PIT) przekroczony od {month}. mies.',
+    milestoneCap: 'Limit 30× ZUS osiągnięty w {month}. mies.',
+    payslipTitle: 'Miesięczny pasek płacowy (styczeń)',
+    payslipColItem: 'Składnik',
+    payslipColRate: 'Stawka / podstawa',
+    payslipColAmount: 'Kwota',
+    rowBrutto: 'Wynagrodzenie brutto',
+    rowEmerytalna: 'Składka emerytalna',
+    rowRentowa: 'Składka rentowa',
+    rowChorobowa: 'Składka chorobowa',
+    rowZusSum: 'Razem ZUS pracownika',
+    rowHealthBase: 'Podstawa wymiaru NFZ',
+    rowNfz: 'Składka zdrowotna (NFZ)',
+    rowKup: 'Koszty uzyskania (KUP)',
+    rowPpkErTax: 'PPK pracodawcy (przychód PIT)',
+    rowTaxBase: 'Podstawa opodatkowania (zaokr.)',
+    rowPit2: 'Kwota zmniejszająca (PIT-2)',
+    rowPitAdvance: 'Zaliczka na podatek PIT',
+    rowPpkEmp: 'PPK pracownika (potrącenie)',
+    rowNetto: 'Wynagrodzenie netto (na rękę)',
+    rowErZus: 'ZUS pracodawcy (~20,48%)',
+    rowErTotal: 'Całkowity koszt pracodawcy',
+    scheduleTitle: 'Symulacja 12-miesięczna (I–XII, zł)',
+    colMonth: 'Mies.',
+    colBrutto: 'Brutto',
+    colZus: 'ZUS',
+    colNfz: 'NFZ',
+    colPit: 'PIT',
+    colPpk: 'PPK',
+    colNetto: 'Netto',
+    colTotal: 'Razem',
+    reviewWarn: 'Uwaga: data przeglądu parametrów ({due}) minęła — sprawdź aktualne stawki w oficjalnych komunikatach MF/ZUS. Kalkulator nadal działa.',
+    disclaimerShort: 'Wyłącznie do celów orientacyjnych (nie stanowi porady podatkowej ani prawnej). Przepisy PL UoP 2025–2026: Ministerstwo Finansów, ZUS, NFZ.',
+    rulesHeading: 'Zasady prawne (Polska · UoP 2025–2026)',
+    rulesBody1: 'Obliczenia w pełnych groszach (bez błędów zaokrągleń): ZUS pracownika 13,71% (emerytalna 9,76%, rentowa 1,50% z limitem 30-krotności, chorobowa 2,45%), składka zdrowotna NFZ 9% od (brutto − ZUS), podstawa PIT i zaliczka zaokrąglone do pełnych złotych.',
+    rulesBody2: 'Skala PIT: 12% do 120 000 zł podstawy rocznie, 32% powyżej progu; kwota wolna 30 000 zł (300 zł/mies. przy PIT-2). Ulga dla młodych (<26 lat) zwalnia z PIT przychód do 85 528 zł rocznie (ZUS i NFZ nadal obowiązują). Wpłata pracodawcy na PPK zwiększa podstawę PIT.',
+    regionHeading: 'Zakres terytorialny i zastrzeżenie',
+    regionNotice: 'Narzędzie przeznaczone wyłącznie do polskiej umowy o pracę (UoP). Wyłącznie do celów poglądowych — nie stanowi formalnej porady prawnej ani podatkowej. W razie wątpliwości skonsultuj się z księgowym lub sprawdź podatki.gov.pl.',
+    pastTitle: 'Historia wersji',
+    pastCurrent: 'Bieżąca wersja',
+    pastHint: 'Otwórz archiwalną wersję w nowej karcie z oddzielnymi ustawieniami lub pobierz jej plik HTML.',
+    openPast: 'Otwórz',
+    savePast: 'Pobierz',
+    pastAll: 'Pokaż wszystkie wersje',
+    pastLoading: 'Ładowanie…',
+    pastEmpty: 'Brak starszych wersji.',
+    pastUnavailable: 'Połącz się z internetem i otwórz ponownie, aby ponowić.',
+    installApple: 'W Safari stuknij Udostępnij → Do ekranu głównego → Dodaj.',
+    installAndroid: 'W Chrome otwórz menu ⋮ i wybierz Zainstaluj lub Dodaj do ekranu głównego.',
+    download: 'Pobierz HTML offline',
+    browserUpdates: 'Przeglądarka sprawdza aktualizacje przy otwarciu tej strony.',
+    updates: 'Aby zaktualizować zainstalowaną aplikację, wybierz „Sprawdź i zainstaluj aktualizację”.',
+    downloadHelp: 'Zapisuje bieżącą wersję jako pojedynczy plik HTML do pracy offline.',
+    fixedVersion: 'Plik HTML nigdy nie aktualizuje się automatycznie. Pobierz ponownie, aby uzyskać nowszą wersję.',
+    author: 'TaiOne brzmi jak Tajwan. Jeśli te małe narzędzia ułatwiają Ci dzień, mam nadzieję, że przybliżą Ci też Tajwan.',
+    feedback: 'Zgłoś problem / sugestię / pomysł',
+    moreApps: 'Więcej aplikacji TaiOne ↗',
+    moreAppsAria: 'Więcej aplikacji TaiOne (otwiera w nowej karcie)',
+    checkUpdate: 'Sprawdź i zainstaluj aktualizację',
+    checking: 'Sprawdzanie…',
+    latest: 'Masz najnowszą wersję.',
+    updated: 'Zapisano aktualizację. Zostanie użyta przy następnym otwarciu.',
+    updateFailed: 'Aktualizacja nie powiodła się. Spróbuj ponownie online.'
   },
-  "zh-TW": {
-    "name": "繁體中文",
-    "pastTitle": "歷史版本",
-    "pastCurrent": "目前版本",
-    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
-    "openPast": "開啟",
-    "savePast": "下載",
-    "pastAll": "顯示全部版本",
-    "pastLoading": "載入中…",
-    "pastEmpty": "目前沒有可用的舊版。",
-    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
-    "language": "語言",
-    "auto": "自動偵測",
-    "help": "使用說明",
-    "close": "關閉",
-    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
-    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
-    "download": "下載離線版 HTML",
-    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
-    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
-    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
-    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
-    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
-    "feedback": "回報問題／建議／敲碗",
-    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
-    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
-    "share": "分享",
-    "shareCopied": "已複製連結。",
-    "shareFailed": "無法分享或複製連結。",
-    "clear": "清除",
-    "checkUpdate": "檢查更新並安裝",
-    "checking": "檢查中…",
-    "latest": "已是最新版。",
-    "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
-  },
-  "zh-CN": {
-    "name": "简体中文",
-    "pastTitle": "历史版本",
-    "pastCurrent": "当前版本",
-    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
-    "openPast": "打开",
-    "savePast": "下载",
-    "pastAll": "显示全部版本",
-    "pastLoading": "正在加载…",
-    "pastEmpty": "暂无可用的旧版。",
-    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
-    "language": "语言",
-    "auto": "自动检测",
-    "help": "使用说明",
-    "close": "关闭",
-    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
-    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
-    "download": "下载离线版 HTML",
-    "browserUpdates": "浏览器每次打开时自动检查并更新。",
-    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
-    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
-    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
-    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
-    "feedback": "反馈问题／建议／许愿",
-    "moreApps": "查看 TaiOne 的其他应用 ↗",
-    "moreAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
-    "share": "分享",
-    "shareCopied": "已复制链接。",
-    "shareFailed": "无法分享或复制链接。",
-    "clear": "清除",
-    "checkUpdate": "检查更新并安装",
-    "checking": "检查中…",
-    "latest": "已是最新版。",
-    "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
-  },
-  "ja": {
-    "name": "日本語",
-    "pastTitle": "バージョン履歴",
-    "pastCurrent": "現在のバージョン",
-    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
-    "openPast": "開く",
-    "savePast": "ダウンロード",
-    "pastAll": "すべてのバージョンを表示",
-    "pastLoading": "読み込み中…",
-    "pastEmpty": "利用できる旧版はありません。",
-    "pastUnavailable": "接続を確認して履歴を開き直してください。",
-    "language": "言語",
-    "auto": "自動",
-    "help": "使い方",
-    "close": "閉じる",
-    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
-    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
-    "download": "オフライン版 HTML を保存",
-    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
-    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
-    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
-    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
-    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
-    "feedback": "不具合報告・ご提案・リクエスト",
-    "moreApps": "TaiOne の他のアプリを見る ↗",
-    "moreAppsAria": "TaiOne の他のアプリを見る（新しいタブで開きます）",
-    "share": "共有",
-    "shareCopied": "リンクをコピーしました。",
-    "shareFailed": "リンクを共有またはコピーできませんでした。",
-    "clear": "クリア",
-    "checkUpdate": "更新を確認してインストール",
-    "checking": "確認中…",
-    "latest": "最新のバージョンです。",
-    "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
-  },
-  "ko": {
-    "name": "한국어",
-    "pastTitle": "버전 기록",
-    "pastCurrent": "현재 버전",
-    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
-    "openPast": "열기",
-    "savePast": "다운로드",
-    "pastAll": "모든 버전 표시",
-    "pastLoading": "불러오는 중…",
-    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
-    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
-    "language": "언어",
-    "auto": "자동",
-    "help": "도움말",
-    "close": "닫기",
-    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
-    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
-    "download": "오프라인 HTML 다운로드",
-    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
-    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
-    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
-    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
-    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
-    "feedback": "문제 신고 / 제안 / 새 앱 요청",
-    "moreApps": "TaiOne의 다른 앱 보기 ↗",
-    "moreAppsAria": "TaiOne의 다른 앱 보기 (새 탭에서 열림)",
-    "share": "공유",
-    "shareCopied": "링크를 복사했습니다.",
-    "shareFailed": "링크를 공유하거나 복사할 수 없습니다.",
-    "clear": "초기화",
-    "checkUpdate": "업데이트 확인 및 설치",
-    "checking": "확인 중…",
-    "latest": "최신 버전입니다.",
-    "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
-  },
-  "es": {
-    "name": "Español",
-    "pastTitle": "Historial de versiones",
-    "pastCurrent": "Versión actual",
-    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
-    "openPast": "Abrir",
-    "savePast": "Descargar",
-    "pastAll": "Ver todas las versiones",
-    "pastLoading": "Cargando…",
-    "pastEmpty": "No hay versiones anteriores disponibles.",
-    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
-    "language": "Idioma",
-    "auto": "Automático",
-    "help": "Ayuda",
-    "close": "Cerrar",
-    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
-    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
-    "download": "Descargar HTML sin conexión",
-    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
-    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
-    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
-    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
-    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
-    "feedback": "Reportar problema / sugerencia / idea",
-    "moreApps": "Más apps de TaiOne ↗",
-    "moreAppsAria": "Más apps de TaiOne (se abre en una nueva pestaña)",
-    "share": "Compartir",
-    "shareCopied": "Enlace copiado.",
-    "shareFailed": "No se pudo compartir ni copiar el enlace.",
-    "clear": "Borrar",
-    "checkUpdate": "Buscar e instalar actualizaciones",
-    "checking": "Buscando…",
-    "latest": "Ya tienes la última versión.",
-    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
-  },
-  "pt": {
-    "name": "Português",
-    "pastTitle": "Histórico de versões",
-    "pastCurrent": "Versão atual",
-    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
-    "openPast": "Abrir",
-    "savePast": "Baixar",
-    "pastAll": "Ver todas as versões",
-    "pastLoading": "Carregando…",
-    "pastEmpty": "Não há versões anteriores disponíveis.",
-    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
-    "language": "Idioma",
-    "auto": "Automático",
-    "help": "Ajuda",
-    "close": "Fechar",
-    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
-    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
-    "download": "Baixar HTML para uso offline",
-    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
-    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
-    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
-    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
-    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
-    "feedback": "Relatar problema / sugestão / ideia",
-    "moreApps": "Mais apps de TaiOne ↗",
-    "moreAppsAria": "Mais apps de TaiOne (abre em uma nova aba)",
-    "share": "Compartilhar",
-    "shareCopied": "Link copiado.",
-    "shareFailed": "Não foi possível compartilhar ou copiar o link.",
-    "clear": "Limpar",
-    "checkUpdate": "Verificar e instalar atualizações",
-    "checking": "Verificando…",
-    "latest": "Você já tem a versão mais recente.",
-    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
-  },
-  "fr": {
-    "name": "Français",
-    "pastTitle": "Historique des versions",
-    "pastCurrent": "Version actuelle",
-    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
-    "openPast": "Ouvrir",
-    "savePast": "Télécharger",
-    "pastAll": "Voir toutes les versions",
-    "pastLoading": "Chargement…",
-    "pastEmpty": "Aucune version antérieure disponible.",
-    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
-    "language": "Langue",
-    "auto": "Automatique",
-    "help": "Aide",
-    "close": "Fermer",
-    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
-    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
-    "download": "Télécharger le fichier HTML hors ligne",
-    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
-    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
-    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
-    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
-    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
-    "feedback": "Signaler un bug / suggestion / idée",
-    "moreApps": "Plus d’apps de TaiOne ↗",
-    "moreAppsAria": "Plus d’apps de TaiOne (s’ouvre dans un nouvel onglet)",
-    "share": "Partager",
-    "shareCopied": "Lien copié.",
-    "shareFailed": "Impossible de partager ou de copier le lien.",
-    "clear": "Effacer",
-    "checkUpdate": "Rechercher et installer les mises à jour",
-    "checking": "Vérification…",
-    "latest": "La version est à jour.",
-    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
-  },
-  "de": {
-    "name": "Deutsch",
-    "pastTitle": "Versionsverlauf",
-    "pastCurrent": "Aktuelle Version",
-    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
-    "openPast": "Öffnen",
-    "savePast": "Herunterladen",
-    "pastAll": "Alle Versionen anzeigen",
-    "pastLoading": "Wird geladen…",
-    "pastEmpty": "Keine älteren Versionen verfügbar.",
-    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
-    "language": "Sprache",
-    "auto": "Automatisch",
-    "help": "Hilfe",
-    "close": "Schließen",
-    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
-    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
-    "download": "HTML für die Offline-Nutzung laden",
-    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
-    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
-    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
-    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
-    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
-    "feedback": "Problem melden / Vorschlag / Wunsch",
-    "moreApps": "Weitere Apps von TaiOne ↗",
-    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
-    "share": "Teilen",
-    "shareCopied": "Link kopiert.",
-    "shareFailed": "Link konnte nicht geteilt oder kopiert werden.",
-    "clear": "Löschen",
-    "checkUpdate": "Updates suchen und installieren",
-    "checking": "Suche läuft…",
-    "latest": "Die Version ist aktuell.",
-    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
-  },
-  "it": {
-    "name": "Italiano",
-    "pastTitle": "Cronologia versioni",
-    "pastCurrent": "Versione attuale",
-    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
-    "openPast": "Apri",
-    "savePast": "Scarica",
-    "pastAll": "Mostra tutte le versioni",
-    "pastLoading": "Caricamento…",
-    "pastEmpty": "Nessuna versione precedente disponibile.",
-    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
-    "language": "Lingua",
-    "auto": "Automatica",
-    "help": "Guida",
-    "close": "Chiudi",
-    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
-    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
-    "download": "Scarica HTML per l’uso offline",
-    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
-    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
-    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
-    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
-    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
-    "feedback": "Segnala problema / suggerimento / idea",
-    "moreApps": "Altre app di TaiOne ↗",
-    "moreAppsAria": "Altre app di TaiOne (si apre in una nuova scheda)",
-    "share": "Condividi",
-    "shareCopied": "Link copiato.",
-    "shareFailed": "Impossibile condividere o copiare il link.",
-    "clear": "Azzera",
-    "checkUpdate": "Cerca e installa aggiornamenti",
-    "checking": "Verifica in corso…",
-    "latest": "Hai già la versione più recente.",
-    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
-  },
-  "ru": {
-    "name": "Русский",
-    "pastTitle": "История версий",
-    "pastCurrent": "Текущая версия",
-    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
-    "openPast": "Открыть",
-    "savePast": "Скачать",
-    "pastAll": "Все версии",
-    "pastLoading": "Загрузка…",
-    "pastEmpty": "Нет доступных предыдущих версий.",
-    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
-    "language": "Язык",
-    "auto": "Автоматически",
-    "help": "Справка",
-    "close": "Закрыть",
-    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
-    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
-    "download": "Скачать HTML для работы офлайн",
-    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
-    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
-    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
-    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
-    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
-    "feedback": "Сообщить о проблеме / идея / пожелание",
-    "moreApps": "Другие приложения TaiOne ↗",
-    "moreAppsAria": "Другие приложения TaiOne (откроется в новой вкладке)",
-    "share": "Поделиться",
-    "shareCopied": "Ссылка скопирована.",
-    "shareFailed": "Не удалось поделиться или скопировать ссылку.",
-    "clear": "Сброс",
-    "checkUpdate": "Проверить и установить обновления",
-    "checking": "Проверка…",
-    "latest": "У вас последняя версия.",
-    "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
-  },
-  "tr": {
-    "name": "Türkçe",
-    "pastTitle": "Sürüm geçmişi",
-    "pastCurrent": "Geçerli sürüm",
-    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
-    "openPast": "Aç",
-    "savePast": "İndir",
-    "pastAll": "Tüm sürümleri göster",
-    "pastLoading": "Yükleniyor…",
-    "pastEmpty": "Önceki sürüm yok.",
-    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
-    "language": "Dil",
-    "auto": "Otomatik",
-    "help": "Yardım",
-    "close": "Kapat",
-    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
-    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
-    "download": "Çevrimdışı HTML dosyasını indir",
-    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
-    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
-    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
-    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
-    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
-    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
-    "moreApps": "TaiOne’un diğer uygulamaları ↗",
-    "moreAppsAria": "TaiOne’un diğer uygulamaları (yeni sekmede açılır)",
-    "share": "Paylaş",
-    "shareCopied": "Bağlantı kopyalandı.",
-    "shareFailed": "Bağlantı paylaşılamadı veya kopyalanamadı.",
-    "clear": "Sıfırla",
-    "checkUpdate": "Güncellemeleri denetle ve yükle",
-    "checking": "Kontrol ediliyor…",
-    "latest": "Sürüm güncel.",
-    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
-  },
-  "ar": {
-    "name": "العربية",
-    "pastTitle": "سجل الإصدارات",
-    "pastCurrent": "الإصدار الحالي",
-    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
-    "openPast": "فتح",
-    "savePast": "تنزيل",
-    "pastAll": "عرض كل الإصدارات",
-    "pastLoading": "جارٍ التحميل…",
-    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
-    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
-    "language": "اللغة",
-    "auto": "تلقائي",
-    "help": "المساعدة",
-    "close": "إغلاق",
-    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
-    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
-    "download": "تنزيل ملف HTML للعمل دون اتصال",
-    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
-    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
-    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
-    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
-    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
-    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
-    "moreApps": "المزيد من تطبيقات TaiOne ↗",
-    "moreAppsAria": "المزيد من تطبيقات TaiOne (يُفتح في علامة تبويب جديدة)",
-    "share": "مشاركة",
-    "shareCopied": "تم نسخ الرابط.",
-    "shareFailed": "تعذّرت مشاركة الرابط أو نسخه.",
-    "clear": "مسح",
-    "checkUpdate": "التحقق من التحديثات وتثبيتها",
-    "checking": "جارٍ التحقّق…",
-    "latest": "لديك أحدث إصدار.",
-    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
-  },
-  "hi": {
-    "name": "हिन्दी",
-    "pastTitle": "संस्करण इतिहास",
-    "pastCurrent": "मौजूदा संस्करण",
-    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
-    "openPast": "खोलें",
-    "savePast": "डाउनलोड करें",
-    "pastAll": "सभी संस्करण दिखाएँ",
-    "pastLoading": "लोड हो रहा है…",
-    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
-    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
-    "language": "भाषा",
-    "auto": "स्वचालित",
-    "help": "सहायता",
-    "close": "बंद करें",
-    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
-    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
-    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
-    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
-    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
-    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
-    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
-    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
-    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
-    "moreApps": "TaiOne के अन्य ऐप ↗",
-    "moreAppsAria": "TaiOne के अन्य ऐप (नए टैब में खुलेगा)",
-    "share": "शेयर करें",
-    "shareCopied": "लिंक कॉपी किया गया।",
-    "shareFailed": "लिंक शेयर या कॉपी नहीं किया जा सका।",
-    "clear": "रीसेट",
-    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
-    "checking": "जाँच जारी है…",
-    "latest": "आपके पास नवीनतम संस्करण है।",
-    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
-  },
-  "bn": {
-    "name": "বাংলা",
-    "pastTitle": "সংস্করণের ইতিহাস",
-    "pastCurrent": "বর্তমান সংস্করণ",
-    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
-    "openPast": "খুলুন",
-    "savePast": "ডাউনলোড",
-    "pastAll": "সব সংস্করণ দেখুন",
-    "pastLoading": "লোড হচ্ছে…",
-    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
-    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
-    "language": "ভাষা",
-    "auto": "স্বয়ংক্রিয়",
-    "help": "সহায়তা",
-    "close": "বন্ধ করুন",
-    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
-    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
-    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
-    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
-    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
-    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
-    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
-    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
-    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
-    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ ↗",
-    "moreAppsAria": "TaiOne-এর অন্যান্য অ্যাপ (নতুন ট্যাবে খুলবে)",
-    "share": "শেয়ার করুন",
-    "shareCopied": "লিঙ্ক কপি হয়েছে।",
-    "shareFailed": "লিঙ্ক শেয়ার বা কপি করা যায়নি।",
-    "clear": "মুছুন",
-    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
-    "checking": "যাচাই চলছে…",
-    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
-    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
-  },
-  "id": {
-    "name": "Bahasa Indonesia",
-    "pastTitle": "Riwayat versi",
-    "pastCurrent": "Versi saat ini",
-    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
-    "openPast": "Buka",
-    "savePast": "Unduh",
-    "pastAll": "Tampilkan semua versi",
-    "pastLoading": "Memuat…",
-    "pastEmpty": "Belum ada versi sebelumnya.",
-    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
-    "language": "Bahasa",
-    "auto": "Otomatis",
-    "help": "Bantuan",
-    "close": "Tutup",
-    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
-    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
-    "download": "Unduh HTML untuk penggunaan offline",
-    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
-    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
-    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
-    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
-    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
-    "feedback": "Laporkan masalah / saran / ide aplikasi",
-    "moreApps": "Aplikasi TaiOne lainnya ↗",
-    "moreAppsAria": "Aplikasi TaiOne lainnya (terbuka di tab baru)",
-    "share": "Bagikan",
-    "shareCopied": "Tautan disalin.",
-    "shareFailed": "Tidak dapat membagikan atau menyalin tautan.",
-    "clear": "Hapus",
-    "checkUpdate": "Periksa dan instal pembaruan",
-    "checking": "Memeriksa…",
-    "latest": "Versi sudah terbaru.",
-    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
-  },
-  "vi": {
-    "name": "Tiếng Việt",
-    "pastTitle": "Lịch sử phiên bản",
-    "pastCurrent": "Phiên bản hiện tại",
-    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
-    "openPast": "Mở",
-    "savePast": "Tải xuống",
-    "pastAll": "Hiện tất cả phiên bản",
-    "pastLoading": "Đang tải…",
-    "pastEmpty": "Chưa có phiên bản cũ.",
-    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
-    "language": "Ngôn ngữ",
-    "auto": "Tự động",
-    "help": "Hướng dẫn",
-    "close": "Đóng",
-    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
-    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
-    "download": "Tải tệp HTML dùng ngoại tuyến",
-    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
-    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
-    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
-    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
-    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
-    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
-    "moreApps": "Ứng dụng khác của TaiOne ↗",
-    "moreAppsAria": "Ứng dụng khác của TaiOne (mở trong thẻ mới)",
-    "share": "Chia sẻ",
-    "shareCopied": "Đã sao chép liên kết.",
-    "shareFailed": "Không thể chia sẻ hoặc sao chép liên kết.",
-    "clear": "Xóa",
-    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
-    "checking": "Đang kiểm tra…",
-    "latest": "Bạn đang dùng phiên bản mới nhất.",
-    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
-  },
-  "th": {
-    "name": "ไทย",
-    "pastTitle": "ประวัติเวอร์ชัน",
-    "pastCurrent": "เวอร์ชันปัจจุบัน",
-    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
-    "openPast": "เปิด",
-    "savePast": "ดาวน์โหลด",
-    "pastAll": "แสดงทุกเวอร์ชัน",
-    "pastLoading": "กำลังโหลด…",
-    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
-    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
-    "language": "ภาษา",
-    "auto": "อัตโนมัติ",
-    "help": "วิธีใช้",
-    "close": "ปิด",
-    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
-    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
-    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
-    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
-    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
-    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
-    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
-    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
-    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
-    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
-    "moreAppsAria": "แอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
-    "share": "แชร์",
-    "shareCopied": "คัดลอกลิงก์แล้ว",
-    "shareFailed": "ไม่สามารถแชร์หรือคัดลอกลิงก์ได้",
-    "clear": "ล้าง",
-    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
-    "checking": "กำลังตรวจสอบ…",
-    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
-    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  en: {
+    name: 'English',
+    appTitle: 'PL UoP Brutto–Netto Calc',
+    regionTag: 'Poland (UoP · PIT / ZUS)',
+    language: 'Language',
+    auto: 'Automatic',
+    help: 'Help & Tax Rules',
+    close: 'Close',
+    share: 'Share tool',
+    shareCopied: 'Tool link copied to clipboard.',
+    shareFailed: 'Unable to share or copy link.',
+    tabCalc: 'Calculator',
+    tabSchedule: 'Payslip & 12M',
+    dirLabel: 'Calculation mode',
+    dirBrutto: 'Brutto → Netto',
+    dirNetto: 'Netto → Brutto',
+    amountLabelBrutto: 'Gross monthly salary (Brutto, PLN)',
+    amountLabelNetto: 'Target take-home pay (Netto, PLN)',
+    amountSubBrutto: 'Monthly employment contract (Umowa o pracę) gross salary',
+    amountSubNetto: 'Target net bank transfer after ZUS, NFZ, PIT and PPK',
+    presetsLabel: 'Quick amounts',
+    presetMin: '4 806',
+    youngLabel: 'Ulga dla młodych (< 26 yrs · PIT-0)',
+    youngSub: 'PIT exempt up to 85,528 PLN gross/year',
+    ppkLabel: 'PPK Pension Plan (2% + 1.5%)',
+    ppkSub: 'Employee 2% from netto · Employer 1.5% taxed for PIT',
+    optionsSummary: 'Exceptions & options (KUP, PIT-2, year, PPK %)',
+    kupLabel: 'Tax-deductible costs (KUP)',
+    kup250: '250 PLN (standard)',
+    kup300: '300 PLN (commuter)',
+    pit2Label: 'PIT-2 (monthly tax-free reduction)',
+    pit2Full: '300 PLN / mo',
+    pit2Half: '150 PLN / mo',
+    pit2None: '0 PLN (none)',
+    yearLabel: 'Tax year (30× ZUS cap)',
+    year2026: '2026 (282,600 PLN)',
+    year2025: '2025 (260,190 PLN)',
+    ppkEmpLabel: 'Employee PPK rate (%)',
+    ppkErLabel: 'Employer PPK rate (%)',
+    copySummary: 'Copy summary',
+    copiedSummary: 'Payroll summary copied.',
+    printA4: 'Print A4',
+    exportCsv: 'Export CSV',
+    csvExported: '12-month CSV downloaded.',
+    resetBtn: 'Reset',
+    resetDone: 'Reset to default parameters.',
+    undo: 'Undo',
+    restored: 'Change undone.',
+    heroLabelNetto: 'Take-home pay (Netto)',
+    heroLabelBrutto: 'Required Gross (Brutto)',
+    heroSubBrutto: 'From {brutto} gross · {pct}% take-home ratio',
+    heroSubNetto: 'To receive {netto} net · total employer cost {employer}',
+    chipZus: 'ZUS (13.71%)',
+    chipNfz: 'NFZ Health (9%)',
+    chipPit: 'PIT Advance',
+    chipPpk: 'PPK Emp. ({pct}%)',
+    chipEmployer: 'Employer Cost',
+    pillPit0: 'PIT-0 (<26 yrs)',
+    pill12: '12% Bracket (I)',
+    pill32: '32% Bracket (II)',
+    milestoneNone: 'Stays within the 12% PIT bracket all year (no caps crossed).',
+    milestonePit0: '85,528 PLN PIT-0 cap runs out in month {month}.',
+    milestone32: '120,000 PLN threshold (32% PIT) starts in month {month}.',
+    milestoneCap: '30× ZUS pension/disability cap reached in month {month}.',
+    payslipTitle: 'Monthly Payslip Breakdown (Jan)',
+    payslipColItem: 'Component',
+    payslipColRate: 'Rate / Base',
+    payslipColAmount: 'Amount',
+    rowBrutto: 'Gross Salary (Brutto)',
+    rowEmerytalna: 'Pension (Emerytalna)',
+    rowRentowa: 'Disability (Rentowa)',
+    rowChorobowa: 'Sickness (Chorobowa)',
+    rowZusSum: 'Total Employee ZUS',
+    rowHealthBase: 'NFZ Health Base',
+    rowNfz: 'NFZ Health Insurance',
+    rowKup: 'Deductible Costs (KUP)',
+    rowPpkErTax: 'Employer PPK (PIT taxable)',
+    rowTaxBase: 'PIT Tax Base (rounded)',
+    rowPit2: 'PIT-2 Reduction',
+    rowPitAdvance: 'PIT Tax Advance',
+    rowPpkEmp: 'Employee PPK Deduction',
+    rowNetto: 'Net Take-Home (Netto)',
+    rowErZus: 'Employer ZUS (~20.48%)',
+    rowErTotal: 'Total Employer Cost',
+    scheduleTitle: '12-Month Projection (Jan–Dec, PLN)',
+    colMonth: 'Mo',
+    colBrutto: 'Brutto',
+    colZus: 'ZUS',
+    colNfz: 'NFZ',
+    colPit: 'PIT',
+    colPpk: 'PPK',
+    colNetto: 'Netto',
+    colTotal: 'Total',
+    reviewWarn: 'Notice: statutory review date ({due}) has passed — verify current rates in official MF/ZUS announcements. Calculator remains open.',
+    disclaimerShort: 'For local calculation reference only (not formal tax or legal advice). Polish UoP rules 2025–2026: Ministerstwo Finansów, ZUS, NFZ.',
+    rulesHeading: 'Statutory Basis (Poland · UoP 2025–2026)',
+    rulesBody1: 'Exact integer-grosz math: Employee ZUS 13.71% (9.76% pension, 1.50% disability subject to 30× annual cap, 2.45% sickness uncapped), NFZ health 9% on (Brutto − ZUS), PIT base and monthly advance rounded to full PLN per Ordynacja podatkowa.',
+    rulesBody2: 'PIT scale: 12% up to 120,000 PLN annual tax base, 32% above; 30,000 PLN tax-free allowance (300 PLN/mo via PIT-2). Ulga dla młodych (<26) exempts PIT up to 85,528 PLN/yr (ZUS and NFZ still apply). Employer PPK is added to PIT taxable income.',
+    regionHeading: 'Applicable Region & Disclaimer',
+    regionNotice: 'Applies strictly to Polish employment contracts (Umowa o pracę). For local calculation reference only — not formal tax or legal advice. Consult a certified Polish księgowy or podatki.gov.pl for filing.',
+    pastTitle: 'Version history',
+    pastCurrent: 'Current version',
+    pastHint: 'Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.',
+    openPast: 'Open',
+    savePast: 'Download',
+    pastAll: 'Show all versions',
+    pastLoading: 'Loading…',
+    pastEmpty: 'No earlier versions available.',
+    pastUnavailable: 'Connect to the internet and reopen version history to retry.',
+    installApple: 'In Safari, tap Share → Add to Home Screen → Add.',
+    installAndroid: 'In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.',
+    download: 'Download offline HTML',
+    browserUpdates: 'Your browser checks for updates when you open this page.',
+    updates: 'To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.',
+    downloadHelp: 'Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.',
+    fixedVersion: 'The HTML file never updates itself, even online. Download it again for a newer version.',
+    author: 'TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.',
+    feedback: 'Report issue / suggestion / wish',
+    moreApps: 'More apps by TaiOne ↗',
+    moreAppsAria: 'More apps by TaiOne (opens in a new tab)',
+    checkUpdate: 'Check for updates and install',
+    checking: 'Checking…',
+    latest: 'Already up to date.',
+    updated: 'Update saved. It will apply next time you open the app.',
+    updateFailed: 'Update failed. Try again when online.'
   }
 };
 
 function matchLanguage(tag) {
   if (!tag) return;
-  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
-  if (base === 'zh') {
-    if (parts.includes('hant')) return 'zh-TW';
-    if (parts.includes('hans')) return 'zh-CN';
-    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
-  }
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
   if (Object.hasOwn(messages, base)) return base;
 }
 
@@ -818,16 +1319,444 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 <script>
 'use strict';
 
+// Poland UoP (Umowa o pracę) Brutto-Netto & PIT Payroll Calculation Engine
+// Statutory rates (2025-2026):
+// - ZUS Employee: Emerytalna 9.76% + Rentowa 1.50% (both capped at 30x avg wage) + Chorobowa 2.45% (uncapped) = 13.71%
+// - NFZ Health: 9.00% of (Brutto - ZUS Employee)
+// - PIT Scale: 12% up to 120,000 PLN tax base, 32% above 120,000 PLN
+// - Kwota wolna: 30,000 PLN/year (PIT-2 reducing amount: 300 PLN/month)
+// - KUP: 250 PLN/month (standard) or 300 PLN/month (commuter / podwyższone)
+// - Ulga dla młodych (<26): PIT-0 up to 85,528 PLN/year gross revenue
+// - PPK: 2.0% employee (0.5%-4.0%), 1.5% employer (1.5%-4.0%, taxable for PIT)
+// - Employer ZUS: 9.76% + 6.50% (capped 30x) + 1.67% + 2.45% + 0.10% = 20.48%
+
+const LAW_META = Object.freeze({
+  region: 'PL',
+  taxYear: '2025-2026',
+  effectiveFrom: '2025-01-01',
+  reviewDue: '2027-01-01',
+  authority: 'Ministerstwo Finansów / ZUS / NFZ (Poland)',
+  officialUrl: 'https://www.podatki.gov.pl/pit/'
+});
+
+const YEAR_PARAMS = Object.freeze({
+  2026: Object.freeze({
+    year: 2026,
+    zusCapGrosze: 28_260_000, // 282,600.00 PLN (30 x 9,420 PLN)
+    minWageGrosze: 480_600    // 4,806.00 PLN
+  }),
+  2025: Object.freeze({
+    year: 2025,
+    zusCapGrosze: 26_019_000, // 260,190.00 PLN (30 x 8,673 PLN)
+    minWageGrosze: 466_600    // 4,666.00 PLN
+  })
+});
+
+const RATES = Object.freeze({
+  empEmerytalnaBps: 976,   // 9.76%
+  empRentowaBps: 150,      // 1.50%
+  empChorobowaBps: 245,    // 2.45%
+  nfzBps: 900,             // 9.00%
+  pitRate1Bps: 1200,       // 12.00%
+  pitRate2Bps: 3200,       // 32.00%
+  pitThresholdGrosze: 12_000_000, // 120,000.00 PLN
+  pit0LimitGrosze: 8_552_800,     // 85,528.00 PLN
+  pit2MonthlyGrosze: 30_000,      // 300.00 PLN/month (30,000 * 12% / 12)
+  kupStandardGrosze: 25_000,      // 250.00 PLN
+  kupCommuterGrosze: 30_000,      // 300.00 PLN
+  erEmerytalnaBps: 976,    // 9.76%
+  erRentowaBps: 650,       // 6.50%
+  erWypadkowaBps: 167,     // 1.67% standard
+  erFpBps: 245,            // 2.45%
+  erFgspBps: 10            // 0.10%
+});
+
+const MAX_GROSZE = 50_000_000; // 500,000.00 PLN/month upper bound
+
+function isLawReviewOverdue(now = new Date()) {
+  const [y, m, d] = LAW_META.reviewDue.split('-').map(Number);
+  const dueUtc = Date.UTC(y, m - 1, d);
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return todayUtc > dueUtc;
+}
+
+function clampGrosze(val, fallback = 1_000_000) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(MAX_GROSZE, Math.max(0, Math.round(n)));
+}
+
+function roundToFullPlnGrosze(grosze) {
+  return Math.round(grosze / 100) * 100;
+}
+
+function applyBps(amountGrosze, bps) {
+  return Math.round((amountGrosze * bps) / 10000);
+}
+
+function normalizeConfig(input = {}) {
+  const year = input.year === 2025 ? 2025 : 2026;
+  const direction = input.direction === 'netto' ? 'netto' : 'brutto';
+  const amountGrosze = clampGrosze(input.amountGrosze, 1_000_000);
+  const youngRelief = Boolean(input.youngRelief);
+  const ppkEnabled = Boolean(input.ppkEnabled);
+  const ppkEmpBps = Number.isFinite(Number(input.ppkEmpBps))
+    ? Math.min(400, Math.max(50, Math.round(Number(input.ppkEmpBps))))
+    : 200;
+  const ppkErBps = Number.isFinite(Number(input.ppkErBps))
+    ? Math.min(400, Math.max(150, Math.round(Number(input.ppkErBps))))
+    : 150;
+  const kupCommuter = Boolean(input.kupCommuter);
+  const pit2Mode = input.pit2Mode === 'none' ? 'none' : input.pit2Mode === 'half' ? 'half' : 'full';
+  return {
+    year,
+    direction,
+    amountGrosze,
+    youngRelief,
+    ppkEnabled,
+    ppkEmpBps,
+    ppkErBps,
+    kupCommuter,
+    pit2Mode
+  };
+}
+
+function pit2GroszeForMode(mode) {
+  if (mode === 'none') return 0;
+  if (mode === 'half') return 15_000;
+  return RATES.pit2MonthlyGrosze;
+}
+
+function computeMonthFromBrutto(bruttoGrosze, cfg, cum = { ytdZusBase: 0, ytdPit0Used: 0, ytdTaxBase: 0 }) {
+  const gross = clampGrosze(bruttoGrosze, 0);
+  const yearSpec = YEAR_PARAMS[cfg.year] || YEAR_PARAMS[2026];
+
+  // 1. ZUS Employee (capped at 30x for emerytalna + rentowa)
+  const capRemaining = Math.max(0, yearSpec.zusCapGrosze - cum.ytdZusBase);
+  const cappedBase = Math.min(gross, capRemaining);
+  const zusCapHit = gross > capRemaining;
+
+  const emerytalna = applyBps(cappedBase, RATES.empEmerytalnaBps);
+  const rentowa = applyBps(cappedBase, RATES.empRentowaBps);
+  const chorobowa = applyBps(gross, RATES.empChorobowaBps);
+  const zusTotal = emerytalna + rentowa + chorobowa;
+
+  // 2. NFZ Health (9% of Brutto - ZUS)
+  const healthBase = Math.max(0, gross - zusTotal);
+  const nfz = applyBps(healthBase, RATES.nfzBps);
+
+  // 3. PPK
+  const ppkEmployee = cfg.ppkEnabled ? applyBps(gross, cfg.ppkEmpBps) : 0;
+  const ppkEmployer = cfg.ppkEnabled ? applyBps(gross, cfg.ppkErBps) : 0;
+
+  // 4. PIT Revenue & Ulga dla młodych (<26, up to 85,528 PLN/yr)
+  const totalPitRevenue = gross + ppkEmployer;
+  let pit0Used = 0;
+  let taxableRevenue = totalPitRevenue;
+  if (cfg.youngRelief) {
+    const pit0Remaining = Math.max(0, RATES.pit0LimitGrosze - cum.ytdPit0Used);
+    pit0Used = Math.min(totalPitRevenue, pit0Remaining);
+    taxableRevenue = totalPitRevenue - pit0Used;
+  }
+
+  // ZUS attributable to PIT-exempt revenue is not tax-deductible (Art. 26 ust. 1 pkt 2)
+  let deductibleZus = 0;
+  if (taxableRevenue > 0 && gross > 0) {
+    if (pit0Used === 0) {
+      deductibleZus = zusTotal;
+    } else {
+      const taxableGrossPortion = Math.max(0, gross - pit0Used);
+      deductibleZus = Math.round((zusTotal * taxableGrossPortion) / gross);
+    }
+  }
+
+  const rawKup = cfg.kupCommuter ? RATES.kupCommuterGrosze : RATES.kupStandardGrosze;
+  const effectiveKup = taxableRevenue > 0 ? Math.min(rawKup, Math.max(0, taxableRevenue - deductibleZus)) : 0;
+  const taxBase = taxableRevenue > 0
+    ? Math.max(0, roundToFullPlnGrosze(taxableRevenue - deductibleZus - effectiveKup))
+    : 0;
+
+  // 5. Progressive PIT (12% up to 120,000 PLN, 32% above)
+  const beforeTaxBase = cum.ytdTaxBase;
+  const afterTaxBase = beforeTaxBase + taxBase;
+  let grossTax = 0;
+  let bracket = cfg.youngRelief && taxableRevenue === 0 ? 'pit0' : '12';
+
+  if (taxBase > 0) {
+    if (afterTaxBase <= RATES.pitThresholdGrosze) {
+      grossTax = applyBps(taxBase, RATES.pitRate1Bps);
+      bracket = '12';
+    } else if (beforeTaxBase >= RATES.pitThresholdGrosze) {
+      grossTax = applyBps(taxBase, RATES.pitRate2Bps);
+      bracket = '32';
+    } else {
+      const part12 = RATES.pitThresholdGrosze - beforeTaxBase;
+      const part32 = taxBase - part12;
+      grossTax = applyBps(part12, RATES.pitRate1Bps) + applyBps(part32, RATES.pitRate2Bps);
+      bracket = '12/32';
+    }
+  }
+
+  const pit2Applied = taxableRevenue > 0 ? pit2GroszeForMode(cfg.pit2Mode) : 0;
+  const pitAdvance = taxableRevenue > 0
+    ? Math.max(0, roundToFullPlnGrosze(grossTax - pit2Applied))
+    : 0;
+
+  // 6. Netto (zero-leak integer identity: netto + zusTotal + nfz + pitAdvance + ppkEmployee === gross)
+  const netto = gross - zusTotal - nfz - pitAdvance - ppkEmployee;
+
+  // 7. Employer Cost
+  const erEmerytalna = applyBps(cappedBase, RATES.erEmerytalnaBps);
+  const erRentowa = applyBps(cappedBase, RATES.erRentowaBps);
+  const erWypadkowa = applyBps(gross, RATES.erWypadkowaBps);
+  const erFp = applyBps(gross, RATES.erFpBps);
+  const erFgsp = applyBps(gross, RATES.erFgspBps);
+  const employerZus = erEmerytalna + erRentowa + erWypadkowa + erFp + erFgsp;
+  const employerTotal = gross + employerZus + ppkEmployer;
+
+  return {
+    brutto: gross,
+    emerytalna,
+    rentowa,
+    chorobowa,
+    zusTotal,
+    healthBase,
+    nfz,
+    ppkEmployee,
+    ppkEmployer,
+    pit0Used,
+    taxableRevenue,
+    deductibleZus,
+    kup: effectiveKup,
+    taxBase,
+    grossTax,
+    pit2Applied,
+    pitAdvance,
+    netto,
+    employerZus,
+    employerTotal,
+    bracket,
+    zusCapHit,
+    nextCum: {
+      ytdZusBase: cum.ytdZusBase + cappedBase,
+      ytdPit0Used: cum.ytdPit0Used + pit0Used,
+      ytdTaxBase: afterTaxBase
+    }
+  };
+}
+
+function solveBruttoForNetto(targetNettoGrosze, cfg) {
+  const target = clampGrosze(targetNettoGrosze, 0);
+  if (target === 0) return 0;
+  let lo = target;
+  let hi = Math.min(MAX_GROSZE, Math.max(target * 2 + 100_000, 100_000));
+  while (hi < MAX_GROSZE && computeMonthFromBrutto(hi, cfg).netto < target) {
+    hi = Math.min(MAX_GROSZE, hi * 2);
+  }
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const res = computeMonthFromBrutto(mid, cfg);
+    if (res.netto < target) lo = mid + 1;
+    else hi = mid;
+  }
+  // Because Polish PIT advances step in 1 PLN (100 gr) increments, scan +-2 PLN
+  // around the binary-search boundary to pick the best exact/clean Brutto.
+  let bestG = lo;
+  let bestDiff = Math.abs(computeMonthFromBrutto(lo, cfg).netto - target);
+  const scanMin = Math.max(0, lo - 200);
+  const scanMax = Math.min(MAX_GROSZE, lo + 200);
+  for (let g = scanMin; g <= scanMax; g++) {
+    const diff = Math.abs(computeMonthFromBrutto(g, cfg).netto - target);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestG = g;
+    } else if (diff === bestDiff) {
+      const gClean = g % 100 === 0;
+      const bestClean = bestG % 100 === 0;
+      if ((gClean && !bestClean) || (gClean === bestClean && g < bestG)) {
+        bestG = g;
+      }
+    }
+  }
+  return bestG;
+}
+
+function calculatePayroll(input = {}) {
+  const cfg = normalizeConfig(input);
+  const monthlyBrutto = cfg.direction === 'netto'
+    ? solveBruttoForNetto(cfg.amountGrosze, cfg)
+    : cfg.amountGrosze;
+
+  let cum = { ytdZusBase: 0, ytdPit0Used: 0, ytdTaxBase: 0 };
+  const months = [];
+  let pit0ExhaustedMonth = null;
+  let bracket32Month = null;
+  let zusCapMonth = null;
+
+  const totals = {
+    brutto: 0,
+    zusTotal: 0,
+    nfz: 0,
+    pitAdvance: 0,
+    ppkEmployee: 0,
+    ppkEmployer: 0,
+    netto: 0,
+    employerTotal: 0
+  };
+
+  for (let m = 1; m <= 12; m++) {
+    const row = computeMonthFromBrutto(monthlyBrutto, cfg, cum);
+    row.month = m;
+    months.push(row);
+    cum = row.nextCum;
+
+    if (cfg.youngRelief && pit0ExhaustedMonth === null && row.taxableRevenue > 0) {
+      pit0ExhaustedMonth = m;
+    }
+    if (bracket32Month === null && (row.bracket === '32' || row.bracket === '12/32')) {
+      bracket32Month = m;
+    }
+    if (zusCapMonth === null && row.zusCapHit) {
+      zusCapMonth = m;
+    }
+
+    totals.brutto += row.brutto;
+    totals.zusTotal += row.zusTotal;
+    totals.nfz += row.nfz;
+    totals.pitAdvance += row.pitAdvance;
+    totals.ppkEmployee += row.ppkEmployee;
+    totals.ppkEmployer += row.ppkEmployer;
+    totals.netto += row.netto;
+    totals.employerTotal += row.employerTotal;
+  }
+
+  return {
+    config: cfg,
+    yearSpec: YEAR_PARAMS[cfg.year],
+    monthly: months[0],
+    months,
+    totals,
+    milestones: {
+      pit0ExhaustedMonth,
+      bracket32Month,
+      zusCapMonth
+    }
+  };
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+  if (/[",\n\r]/.test(safe)) return '"' + safe.replaceAll('"', '""') + '"';
+  return safe;
+}
+
+function buildPayrollCsv(result, headers) {
+  const cols = headers || ['Month', 'Brutto (PLN)', 'ZUS (PLN)', 'NFZ (PLN)', 'PIT (PLN)', 'PPK Emp (PLN)', 'Netto (PLN)', 'Employer Cost (PLN)'];
+  const fmt = g => (g / 100).toFixed(2);
+  const lines = [cols.map(escapeCsvCell).join(',')];
+  for (const r of result.months) {
+    lines.push([
+      r.month,
+      fmt(r.brutto),
+      fmt(r.zusTotal),
+      fmt(r.nfz),
+      fmt(r.pitAdvance),
+      fmt(r.ppkEmployee),
+      fmt(r.netto),
+      fmt(r.employerTotal)
+    ].map(escapeCsvCell).join(','));
+  }
+  lines.push([
+    'TOTAL',
+    fmt(result.totals.brutto),
+    fmt(result.totals.zusTotal),
+    fmt(result.totals.nfz),
+    fmt(result.totals.pitAdvance),
+    fmt(result.totals.ppkEmployee),
+    fmt(result.totals.netto),
+    fmt(result.totals.employerTotal)
+  ].map(escapeCsvCell).join(','));
+  return '\uFEFF' + lines.join('\r\n');
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    YEAR_PARAMS,
+    RATES,
+    MAX_GROSZE,
+    isLawReviewOverdue,
+    clampGrosze,
+    roundToFullPlnGrosze,
+    normalizeConfig,
+    computeMonthFromBrutto,
+    solveBruttoForNetto,
+    calculatePayroll,
+    escapeCsvCell,
+    buildPayrollCsv
+  };
+}
+</script>
+<script>
+'use strict';
+
 const el = id => document.getElementById(id);
-const storageKey = 'pl-pit-netto.language';
+const langStorageKey = 'pl-pit-netto.language';
+const stateStorageKey = 'pl-pit-netto.state.v1';
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  year: 2026,
+  direction: 'brutto',
+  amountGrosze: 1_000_000, // 10,000.00 PLN realistic starter example
+  youngRelief: false,
+  ppkEnabled: false,
+  ppkEmpBps: 200,
+  ppkErBps: 150,
+  kupCommuter: false,
+  pit2Mode: 'full'
+});
+
+let state = loadSavedState();
+let lastUndoState = null;
 let toastTimer = 0;
-function showToast(message, durationMs = 1800) {
+
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(stateStorageKey);
+    if (!raw) return { ...DEFAULT_STATE };
+    const parsed = JSON.parse(raw);
+    return normalizeConfig(parsed);
+  } catch {
+    try { localStorage.removeItem(stateStorageKey); } catch {}
+    return { ...DEFAULT_STATE };
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateStorageKey, JSON.stringify(state));
+  } catch {}
+}
+
+function showToast(message, undoSnapshot = null, durationMs = 2600) {
   if (!toast) return;
   clearTimeout(toastTimer);
-  toast.textContent = String(message ?? '');
+  toastText.textContent = String(message ?? '');
+  if (undoSnapshot) {
+    lastUndoState = undoSnapshot;
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else {
+    lastUndoState = null;
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
   if (typeof toast.showPopover === 'function') {
     try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
     try { toast.showPopover(); } catch {}
@@ -840,21 +1769,52 @@ function showToast(message, durationMs = 1800) {
     }
   }, durationMs);
 }
+
+undoBtn.onclick = () => {
+  if (!lastUndoState) return;
+  state = normalizeConfig(lastUndoState);
+  lastUndoState = null;
+  saveState();
+  syncInputsFromState();
+  render();
+  showToast(currentMessages().restored);
+};
+
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+try { choice ||= matchLanguage(localStorage.getItem(langStorageKey)); } catch {}
 el('version').textContent = RELEASE;
 language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function currentMessages() {
+  return messages[currentLang()] || messages.en;
+}
+
+function formatPln(grosze) {
+  const neg = grosze < 0;
+  const abs = Math.abs(Math.round(grosze));
+  const pln = Math.floor(abs / 100);
+  const gr = String(abs % 100).padStart(2, '0');
+  const intStr = String(pln).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return `${neg ? '−' : ''}${intStr},${gr} zł`;
+}
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
+  const code = currentLang();
+  const t = messages[code] || messages.en;
   document.documentElement.lang = code;
-  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dir = 'ltr';
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key] !== undefined) node.textContent = t[key];
+  }
   const moreApps = el('moreApps');
   if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
   const fb = el('feedback');
@@ -863,28 +1823,30 @@ function translate() {
     const params = new URLSearchParams({ app: 'pl-pit-netto', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  render();
 }
+
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
+    if (choice) localStorage.setItem(langStorageKey, choice);
+    else localStorage.removeItem(langStorageKey);
   } catch {}
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
 el('help').onclick = () => dialog.showModal();
+
 const shareBtn = el('share');
 if (shareBtn) {
-  // For result/interactive apps, move #share to the main page and include a readable summary (R053/R102).
   shareBtn.onclick = async () => {
-    const code = choice || detectLanguage(navigator.languages, navigator.language);
-    const t = messages[code];
+    const t = currentMessages();
     const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
     const title = document.title;
     const summary = url ? `${title} — ${url}` : title;
@@ -919,14 +1881,446 @@ if (shareBtn) {
     }
   };
 }
-translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+function syncInputsFromState() {
+  el('dirBrutto').setAttribute('aria-pressed', String(state.direction === 'brutto'));
+  el('dirNetto').setAttribute('aria-pressed', String(state.direction === 'netto'));
+  el('amountInput').value = (state.amountGrosze / 100).toFixed(state.amountGrosze % 100 === 0 ? 0 : 2);
+  el('youngToggle').setAttribute('aria-pressed', String(state.youngRelief));
+  el('ppkToggle').setAttribute('aria-pressed', String(state.ppkEnabled));
+  el('kupSelect').value = state.kupCommuter ? '300' : '250';
+  el('pit2Select').value = state.pit2Mode;
+  el('yearSelect').value = String(state.year);
+  el('ppkEmpInput').value = (state.ppkEmpBps / 100).toFixed(1);
+  el('ppkErInput').value = (state.ppkErBps / 100).toFixed(1);
+  for (const btn of document.querySelectorAll('.preset-btn')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.preset) * 100 === state.amountGrosze));
+  }
+}
+
+function renderPayslip(m, cfg, t) {
+  const rows = [
+    { label: t.rowBrutto, rate: '100%', val: m.brutto, cls: 'row-strong' },
+    { label: t.rowEmerytalna, rate: '9.76%', val: -m.emerytalna },
+    { label: t.rowRentowa, rate: '1.50%', val: -m.rentowa },
+    { label: t.rowChorobowa, rate: '2.45%', val: -m.chorobowa },
+    { label: t.rowZusSum, rate: '13.71%', val: -m.zusTotal, cls: 'row-strong' },
+    { label: t.rowHealthBase, rate: 'Brutto − ZUS', val: m.healthBase, cls: 'row-muted' },
+    { label: t.rowNfz, rate: '9.00%', val: -m.nfz },
+    { label: t.rowKup, rate: cfg.kupCommuter ? '300 zł' : '250 zł', val: m.kup, cls: 'row-muted' }
+  ];
+  if (cfg.ppkEnabled) {
+    rows.push({
+      label: t.rowPpkErTax,
+      rate: `${(cfg.ppkErBps / 100).toFixed(1)}%`,
+      val: m.ppkEmployer,
+      cls: 'row-muted'
+    });
+  }
+  rows.push(
+    { label: t.rowTaxBase, rate: 'PLN', val: m.taxBase, cls: 'row-muted' },
+    { label: t.rowPit2, rate: cfg.pit2Mode === 'none' ? '0 zł' : cfg.pit2Mode === 'half' ? '150 zł' : '300 zł', val: m.pit2Applied, cls: 'row-muted' },
+    { label: t.rowPitAdvance, rate: m.bracket === 'pit0' ? '0% (PIT-0)' : m.bracket === '32' ? '32%' : m.bracket === '12/32' ? '12% / 32%' : '12%', val: -m.pitAdvance }
+  );
+  if (cfg.ppkEnabled) {
+    rows.push({
+      label: t.rowPpkEmp,
+      rate: `${(cfg.ppkEmpBps / 100).toFixed(1)}%`,
+      val: -m.ppkEmployee
+    });
+  }
+  rows.push(
+    { label: t.rowNetto, rate: m.brutto > 0 ? `${((m.netto / m.brutto) * 100).toFixed(1)}%` : '0%', val: m.netto, cls: 'row-accent' },
+    { label: t.rowErZus, rate: '~20.48%', val: m.employerZus, cls: 'row-muted' },
+    { label: t.rowErTotal, rate: 'Super Brutto', val: m.employerTotal, cls: 'row-strong' }
+  );
+
+  const body = el('payslipBody');
+  body.textContent = '';
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    if (r.cls) tr.className = r.cls;
+    const td1 = document.createElement('td');
+    td1.textContent = r.label;
+    const td2 = document.createElement('td');
+    td2.textContent = r.rate;
+    const td3 = document.createElement('td');
+    td3.className = 'num-col';
+    td3.dir = 'ltr';
+    td3.textContent = formatPln(r.val);
+    tr.append(td1, td2, td3);
+    body.append(tr);
+  }
+}
+
+function formatNum(grosze) {
+  const neg = grosze < 0;
+  const abs = Math.abs(Math.round(grosze));
+  const pln = Math.floor(abs / 100);
+  const gr = String(abs % 100).padStart(2, '0');
+  const intStr = String(pln).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return `${neg ? '−' : ''}${intStr},${gr}`;
+}
+
+function renderSchedule(res, t) {
+  const table = el('yearTable');
+  const tbody = el('scheduleBody');
+  const tfoot = el('scheduleFoot');
+  table.classList.toggle('hide-ppk', !res.config.ppkEnabled);
+  const scroller = table.closest('.table-scroll');
+  if (scroller) {
+    requestAnimationFrame(() => {
+      scroller.classList.toggle('has-overflow', scroller.scrollWidth > scroller.clientWidth + 2);
+    });
+  }
+  tbody.textContent = '';
+  tfoot.textContent = '';
+
+  for (const row of res.months) {
+    const tr = document.createElement('tr');
+    const isMilestone = row.month === res.milestones.pit0ExhaustedMonth ||
+      row.month === res.milestones.bracket32Month ||
+      row.month === res.milestones.zusCapMonth;
+    if (isMilestone) tr.className = 'is-milestone';
+
+    const cells = [
+      String(row.month),
+      formatNum(row.netto),
+      formatNum(row.brutto),
+      formatNum(row.zusTotal),
+      formatNum(row.nfz),
+      formatNum(row.pitAdvance),
+      formatNum(row.ppkEmployee)
+    ];
+    cells.forEach((val, idx) => {
+      const td = document.createElement('td');
+      if (idx === 0) td.className = 'sticky-col';
+      if (idx > 0) {
+        td.className = idx === 6 ? 'num-col ppk-col' : 'num-col';
+        td.dir = 'ltr';
+      }
+      td.textContent = val;
+      tr.append(td);
+    });
+    tbody.append(tr);
+  }
+
+  const trFoot = document.createElement('tr');
+  const footCells = [
+    t.colTotal,
+    formatNum(res.totals.netto),
+    formatNum(res.totals.brutto),
+    formatNum(res.totals.zusTotal),
+    formatNum(res.totals.nfz),
+    formatNum(res.totals.pitAdvance),
+    formatNum(res.totals.ppkEmployee)
+  ];
+  footCells.forEach((val, idx) => {
+    const td = document.createElement('td');
+    if (idx === 0) td.className = 'sticky-col';
+    if (idx > 0) {
+      td.className = idx === 6 ? 'num-col ppk-col' : 'num-col';
+      td.dir = 'ltr';
+    }
+    td.textContent = val;
+    trFoot.append(td);
+  });
+  tfoot.append(trFoot);
+}
+
+let lastResult = null;
+
+function render() {
+  const t = currentMessages();
+  const res = calculatePayroll(state);
+  lastResult = res;
+  const m = res.monthly;
+
+  // Cross-year reviewDue warning (R130)
+  const warnBox = el('lawReviewWarn');
+  if (isLawReviewOverdue(new Date())) {
+    warnBox.textContent = t.reviewWarn.replace('{due}', LAW_META.reviewDue);
+    warnBox.hidden = false;
+  } else {
+    warnBox.hidden = true;
+  }
+
+  // Direction-aware labels
+  const isNettoMode = state.direction === 'netto';
+  el('amountLabel').textContent = isNettoMode ? t.amountLabelNetto : t.amountLabelBrutto;
+  el('amountSub').textContent = isNettoMode ? t.amountSubNetto : t.amountSubBrutto;
+  el('heroLabel').textContent = isNettoMode ? t.heroLabelBrutto : t.heroLabelNetto;
+  el('heroOutput').textContent = formatPln(isNettoMode ? m.brutto : m.netto);
+
+  const ratioPct = m.brutto > 0 ? ((m.netto / m.brutto) * 100).toFixed(1) : '0.0';
+  el('heroSub').textContent = isNettoMode
+    ? t.heroSubNetto.replace('{netto}', formatPln(m.netto)).replace('{employer}', formatPln(m.employerTotal))
+    : t.heroSubBrutto.replace('{brutto}', formatPln(m.brutto)).replace('{pct}', ratioPct);
+
+  const pill = el('bracketPill');
+  pill.classList.remove('is-32');
+  if (m.bracket === 'pit0') {
+    pill.textContent = t.pillPit0;
+  } else if (m.bracket === '32' || m.bracket === '12/32') {
+    pill.textContent = t.pill32;
+    pill.classList.add('is-32');
+  } else {
+    pill.textContent = t.pill12;
+  }
+
+  // Proportion bar
+  const denom = Math.max(1, m.brutto);
+  const pNet = (m.netto / denom) * 100;
+  const pZus = (m.zusTotal / denom) * 100;
+  const pNfz = (m.nfz / denom) * 100;
+  const pPit = (m.pitAdvance / denom) * 100;
+  const pPpk = (m.ppkEmployee / denom) * 100;
+  el('segNetto').style.width = `${pNet.toFixed(2)}%`;
+  el('segZus').style.width = `${pZus.toFixed(2)}%`;
+  el('segNfz').style.width = `${pNfz.toFixed(2)}%`;
+  el('segPit').style.width = `${pPit.toFixed(2)}%`;
+  el('segPpk').style.width = `${pPpk.toFixed(2)}%`;
+
+  // 4 Chips
+  el('chipZusVal').textContent = formatPln(m.zusTotal);
+  el('chipNfzVal').textContent = formatPln(m.nfz);
+  el('chipPitVal').textContent = formatPln(m.pitAdvance);
+  const fourthLabel = el('chipFourthLabel');
+  if (state.ppkEnabled) {
+    fourthLabel.className = 'chip-dot dot-ppk';
+    fourthLabel.textContent = t.chipPpk.replace('{pct}', (state.ppkEmpBps / 100).toFixed(1));
+    el('chipFourthVal').textContent = formatPln(m.ppkEmployee);
+  } else {
+    fourthLabel.className = 'chip-dot dot-employer';
+    fourthLabel.textContent = t.chipEmployer;
+    el('chipFourthVal').textContent = formatPln(m.employerTotal);
+  }
+
+  // Milestones hint
+  const hints = [];
+  if (res.milestones.pit0ExhaustedMonth) {
+    hints.push(t.milestonePit0.replace('{month}', res.milestones.pit0ExhaustedMonth));
+  }
+  if (res.milestones.bracket32Month) {
+    hints.push(t.milestone32.replace('{month}', res.milestones.bracket32Month));
+  }
+  if (res.milestones.zusCapMonth) {
+    hints.push(t.milestoneCap.replace('{month}', res.milestones.zusCapMonth));
+  }
+  const milestoneEl = el('milestoneHint');
+  if (hints.length) {
+    milestoneEl.textContent = hints.join(' · ');
+    milestoneEl.classList.add('is-warn');
+  } else {
+    milestoneEl.textContent = t.milestoneNone;
+    milestoneEl.classList.remove('is-warn');
+  }
+
+  renderPayslip(m, res.config, t);
+  renderSchedule(res, t);
+}
+
+// Event bindings
+el('dirBrutto').onclick = () => {
+  state = { ...state, direction: 'brutto' };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+el('dirNetto').onclick = () => {
+  state = { ...state, direction: 'netto' };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+
+el('amountInput').oninput = () => {
+  const raw = Number(el('amountInput').value.replace(',', '.'));
+  if (!Number.isFinite(raw)) return;
+  state = { ...state, amountGrosze: clampGrosze(Math.round(raw * 100), 0) };
+  saveState();
+  for (const btn of document.querySelectorAll('.preset-btn')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.preset) * 100 === state.amountGrosze));
+  }
+  render();
+};
+
+el('amountDown').onclick = () => {
+  state = { ...state, amountGrosze: clampGrosze(state.amountGrosze - 50_000, 0) };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+el('amountUp').onclick = () => {
+  state = { ...state, amountGrosze: clampGrosze(state.amountGrosze + 50_000, 0) };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+
+for (const btn of document.querySelectorAll('.preset-btn')) {
+  btn.onclick = () => {
+    const pln = Number(btn.dataset.preset);
+    state = { ...state, amountGrosze: clampGrosze(pln * 100, 1_000_000) };
+    saveState();
+    syncInputsFromState();
+    render();
+  };
+}
+
+el('youngToggle').onclick = () => {
+  state = { ...state, youngRelief: !state.youngRelief };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+
+el('ppkToggle').onclick = () => {
+  state = { ...state, ppkEnabled: !state.ppkEnabled };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+
+el('kupSelect').onchange = () => {
+  state = { ...state, kupCommuter: el('kupSelect').value === '300' };
+  saveState();
+  render();
+};
+
+el('pit2Select').onchange = () => {
+  state = { ...state, pit2Mode: el('pit2Select').value };
+  saveState();
+  render();
+};
+
+el('yearSelect').onchange = () => {
+  state = { ...state, year: el('yearSelect').value === '2025' ? 2025 : 2026 };
+  saveState();
+  render();
+};
+
+el('ppkEmpInput').oninput = () => {
+  const pct = Number(el('ppkEmpInput').value);
+  if (!Number.isFinite(pct)) return;
+  state = normalizeConfig({ ...state, ppkEmpBps: Math.round(pct * 100) });
+  saveState();
+  render();
+};
+
+el('ppkErInput').oninput = () => {
+  const pct = Number(el('ppkErInput').value);
+  if (!Number.isFinite(pct)) return;
+  state = normalizeConfig({ ...state, ppkErBps: Math.round(pct * 100) });
+  saveState();
+  render();
+};
+
+el('copySummary').onclick = async () => {
+  if (!lastResult) return;
+  const t = currentMessages();
+  const m = lastResult.monthly;
+  const summary = [
+    `${t.appTitle} (${lastResult.config.year})`,
+    `${t.rowBrutto}: ${formatPln(m.brutto)}`,
+    `${t.rowZusSum}: ${formatPln(m.zusTotal)}`,
+    `${t.rowNfz}: ${formatPln(m.nfz)}`,
+    `${t.rowPitAdvance}: ${formatPln(m.pitAdvance)}`,
+    lastResult.config.ppkEnabled ? `${t.rowPpkEmp}: ${formatPln(m.ppkEmployee)}` : null,
+    `${t.rowNetto}: ${formatPln(m.netto)}`,
+    `${t.rowErTotal}: ${formatPln(m.employerTotal)}`
+  ].filter(Boolean).join('\n');
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(summary);
+      showToast(t.copiedSummary);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = summary;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? t.copiedSummary : t.shareFailed);
+  } catch {
+    showToast(t.shareFailed);
+  }
+};
+
+el('printBtn').onclick = () => {
+  if (typeof window.print === 'function') window.print();
+};
+
+el('exportCsvBtn').onclick = () => {
+  if (!lastResult) return;
+  const t = currentMessages();
+  const csv = buildPayrollCsv(lastResult, [
+    t.colMonth,
+    `${t.colBrutto} (PLN)`,
+    `${t.colZus} (PLN)`,
+    `${t.colNfz} (PLN)`,
+    `${t.colPit} (PLN)`,
+    `${t.colPpk} (PLN)`,
+    `${t.colNetto} (PLN)`,
+    `${t.chipEmployer} (PLN)`
+  ]);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', `pl-uop-${lastResult.config.year}.csv`);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t.csvExported);
+};
+
+el('resetBtn').onclick = () => {
+  const prev = { ...state };
+  state = { ...DEFAULT_STATE };
+  saveState();
+  syncInputsFromState();
+  render();
+  showToast(currentMessages().resetDone, prev, 3500);
+};
+
+// Mobile main tabs
+const workspace = document.querySelector('.workspace');
+el('tabCalc').onclick = () => {
+  workspace.dataset.activeTab = 'calc';
+  el('tabCalc').setAttribute('aria-selected', 'true');
+  el('tabSchedule').setAttribute('aria-selected', 'false');
+};
+el('tabSchedule').onclick = () => {
+  workspace.dataset.activeTab = 'schedule';
+  el('tabCalc').setAttribute('aria-selected', 'false');
+  el('tabSchedule').setAttribute('aria-selected', 'true');
+};
+
+// Detail sub-tabs (Payslip vs 12-Month)
+el('subTabPayslip').onclick = () => {
+  el('subTabPayslip').setAttribute('aria-selected', 'true');
+  el('subTabSchedule').setAttribute('aria-selected', 'false');
+  el('payslipPane').classList.add('is-active');
+  el('schedulePane').classList.remove('is-active');
+};
+el('subTabSchedule').onclick = () => {
+  el('subTabPayslip').setAttribute('aria-selected', 'false');
+  el('subTabSchedule').setAttribute('aria-selected', 'true');
+  el('payslipPane').classList.remove('is-active');
+  el('schedulePane').classList.add('is-active');
+};
+
+syncInputsFromState();
+translate();
 </script>
 </body>
 </html>
