@@ -60,3 +60,11 @@ node tools/preview.mjs
 
 - 待 GH 發布員統一建倉、啟用 Pages 與投遞 `directory-queue`。
 - 摘 `Beta` 轉正前須執行 `PERSONA-QA.md` 黑盒驗貨並評估是否補齊全 18 語系 UI。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T16:55:14.554Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/pl-pit-netto（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/pl-pit-netto/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs pl-pit-netto --sync --queue` 投遞至 `webApps` 待合批收錄。
