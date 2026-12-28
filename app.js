@@ -190,8 +190,8 @@ function syncInputsFromState() {
   el('kupSelect').value = state.kupCommuter ? '300' : '250';
   el('pit2Select').value = state.pit2Mode;
   el('yearSelect').value = String(state.year);
-  el('ppkEmpInput').value = (state.ppkEmpBps / 100).toFixed(1);
-  el('ppkErInput').value = (state.ppkErBps / 100).toFixed(1);
+  el('ppkEmpInput').value = (state.ppkEmpBps / 100).toFixed(2);
+  el('ppkErInput').value = (state.ppkErBps / 100).toFixed(2);
   for (const btn of document.querySelectorAll('.preset-btn')) {
     btn.setAttribute('aria-pressed', String(Number(btn.dataset.preset) * 100 === state.amountGrosze));
   }
@@ -348,7 +348,53 @@ function render() {
   const isNettoMode = state.direction === 'netto';
   el('amountLabel').textContent = isNettoMode ? t.amountLabelNetto : t.amountLabelBrutto;
   el('amountSub').textContent = isNettoMode ? t.amountSubNetto : t.amountSubBrutto;
-  el('heroLabel').textContent = isNettoMode ? t.heroLabelBrutto : t.heroLabelNetto;
+  const limits = {
+  "amountInput": [
+    0,
+    500000,
+    2
+  ],
+  "ppkEmpInput": [
+    0.5,
+    4,
+    2
+  ],
+  "ppkErInput": [
+    1.5,
+    4,
+    2
+  ]
+};
+
+    let fieldError = '';
+    for (const [id, [min, max, digits]] of Object.entries(limits)) {
+      const input = el(id);
+      const value = input.value.trim().replace(',', '.');
+      const invalid = !input.disabled && (!/^\d+(?:\.\d+)?$/.test(value)
+        || (value.split('.')[1]?.length || 0) > digits || Number(value) < min || Number(value) > max);
+      input.setAttribute('aria-invalid', String(invalid));
+      if (invalid && !fieldError) {
+        const label = input.labels?.[0]?.textContent.trim() || id;
+        const hint = document.documentElement.lang.startsWith('en') ? 'Check' : 'Sprawdź pole';
+        fieldError = hint + ' · ' + label + ' · ' + min + '–' + max + (digits ? ' · Δ ' + 10 ** -digits : ' · Δ 1');
+      }
+    }
+    const amountIssue = Boolean(fieldError || res.unreachable);
+  document.body.classList.toggle('amount-blocked', amountIssue);
+  el('amountError').hidden = !amountIssue;
+  for (const button of document.querySelectorAll('#copySummary,#copyBtn,#copySummaryBtn,#exportCsv,#exportCsvBtn,#printBtn,#tabPayslip,#tabSchedule,#tabBreakdown')) button.disabled = amountIssue;
+  if (amountIssue) {
+    el('amountError').textContent = fieldError || (document.documentElement.lang.startsWith('pl') ? "Sprawdź kwotę. Cel jest poza zakresem do 500 000 zł brutto miesięcznie." : "Check the amount. Target unavailable within the PLN 500,000 monthly gross limit.");
+    for (const item of document.querySelectorAll('#heroOutput,#mhValue,#mNet,#valNet,#grossMonthlyOut,#netMonthly')) item.textContent = '—';
+    lastResult = null;
+    return;
+  }
+  const rates = [state.ppkEmpBps / 100, state.ppkErBps / 100];
+  for (const node of el('ppkToggle').querySelectorAll('[data-text]')) {
+    let j = 0;
+    node.textContent = t[node.dataset.text].replace(/\d+(?:[.,]\d+)?\s*%/g, () => rates[j++] + '%');
+  }
+  el('heroLabel').textContent = (isNettoMode ? t.heroLabelBrutto : t.heroLabelNetto) + (currentLang() === 'pl' ? ' · Styczeń' : ' · January');
   el('heroOutput').textContent = formatPln(isNettoMode ? m.brutto : m.netto);
 
   const ratioPct = m.brutto > 0 ? ((m.netto / m.brutto) * 100).toFixed(1) : '0.0';
@@ -387,7 +433,7 @@ function render() {
   const fourthLabel = el('chipFourthLabel');
   if (state.ppkEnabled) {
     fourthLabel.className = 'chip-dot dot-ppk';
-    fourthLabel.textContent = t.chipPpk.replace('{pct}', (state.ppkEmpBps / 100).toFixed(1));
+    fourthLabel.textContent = t.chipPpk.replace('{pct}', (state.ppkEmpBps / 100).toFixed(2));
     el('chipFourthVal').textContent = formatPln(m.ppkEmployee);
   } else {
     fourthLabel.className = 'chip-dot dot-employer';

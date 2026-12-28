@@ -1,0 +1,2344 @@
+<!doctype html>
+<html lang="en" data-region="PL">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Poland UoP (Umowa o pracę) Brutto-Netto &amp; PIT payroll calculator (ZUS 13.71%, NFZ 9%, PIT 12%/32%, PPK 2%, Ulga dla młodych &lt;26). 100% local and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PL UoP Brutto-Netto Calc">
+  <meta property="og:description" content="Calculate Polish UoP net take-home pay, ZUS, NFZ, PIT 12%/32%, PPK, and Ulga dla młodych (&lt;26) offline.">
+  <title>PL UoP Brutto-Netto Calc</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efede4;
+  --ink: #243028;
+  --muted: #556359;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --accent-ink: #ffffff;
+  --warn: #8c5310;
+  --warn-soft: #fbf2df;
+  --danger: #9a2e2e;
+  --line: #dfddd2;
+  --soft: #ebe8dd;
+  --c-netto: #2f5746;
+  --c-zus: #5f7a6d;
+  --c-nfz: #879e8d;
+  --c-pit: #b97c38;
+  --c-ppk: #7d6b8f;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 24px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(8px, 1.5svh, 14px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 14px; }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+
+* { box-sizing: border-box; }
+@media screen {
+  [hidden] { display: none !important; }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.title-row strong {
+  font-size: clamp(0.96rem, 3.6vw, 1.12rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.region-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  flex: none;
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: text;
+}
+.byline { opacity: 0.85; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active { filter: brightness(0.93); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  flex: none;
+  font-weight: 700;
+  padding: 0 14px;
+}
+
+.law-warn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid #ead19a;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.tabs button {
+  background: transparent;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 9px;
+  padding: 6px 8px;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Mobile semantic tab visibility */
+.workspace[data-active-tab="calc"] #detailCard { display: none; }
+.workspace[data-active-tab="schedule"] #controlsCard,
+.workspace[data-active-tab="schedule"] #heroCard { display: none; }
+
+#heroCard { order: 1; }
+#controlsCard { order: 2; }
+#detailCard { order: 3; }
+#disclaimerShort { order: 4; }
+
+/* Desktop 2-column single-screen workspace */
+@media (min-width: 920px) {
+  body { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); padding-bottom: 10px; }
+  main { gap: 8px; }
+  .tabs { display: none; }
+  .workspace {
+    grid-template-columns: minmax(340px, 396px) minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+  }
+  .workspace[data-active-tab="calc"] #detailCard,
+  .workspace[data-active-tab="schedule"] #controlsCard,
+  .workspace[data-active-tab="schedule"] #heroCard {
+    display: grid;
+  }
+  #controlsCard { grid-column: 1; grid-row: 1 / span 2; order: 0; }
+  #disclaimerShort { grid-column: 1; grid-row: 3; order: 0; }
+  #heroCard { grid-column: 2; grid-row: 1; order: 0; gap: 5px; }
+  #detailCard { grid-column: 2; grid-row: 2 / span 2; order: 0; }
+  .card { padding: 10px 14px; gap: 6px; }
+  #heroOutput { font-size: 2.05rem; }
+  .payslip-table th, .payslip-table td { padding: 2px 6px; font-size: 0.77rem; line-height: 1.28; }
+  .year-table th, .year-table td { padding: 3.5px 6px; font-size: 0.79rem; }
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+.field > span, .label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.dir-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dir-btn {
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.dir-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.stepper button {
+  min-width: 56px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--soft);
+}
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  text-align: center;
+  font-size: 1.08rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 6px 8px;
+}
+
+.muted { margin: 0; font-size: 0.78rem; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+@media (min-width: 520px) {
+  .preset-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.preset-btn {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.preset-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.toggle-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.toggle-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: start;
+  padding: 9px 11px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.toggle-card[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.toggle-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.toggle-copy strong { font-size: 0.86rem; font-weight: 600; line-height: 1.25; }
+.toggle-copy small { font-size: 0.74rem; color: var(--muted); line-height: 1.25; }
+.toggle-card[aria-pressed="true"] .toggle-copy small { color: var(--accent); opacity: 0.9; }
+
+.check-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.check-ico .tick { opacity: 0.14; }
+.toggle-card[aria-pressed="true"] .check-ico .tick { opacity: 1; }
+
+.options-box {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.options-box summary {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.options-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 6px;
+}
+.options-grid select,
+.options-grid input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+.ppk-rates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.btn-primary {
+  flex: 1 1 8.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.btn-secondary {
+  flex: 1 1 6.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.84rem;
+  margin-inline-start: auto;
+}
+.btn-ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Hero Output Card */
+.hero-card { gap: 8px; }
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.status-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill.is-32 {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+#heroOutput {
+  display: block;
+  font-size: clamp(1.85rem, 6vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.sub-metric {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.ratio-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--soft);
+  gap: 1px;
+}
+.ratio-bar span { height: 100%; transition: width 0.18s ease; }
+.seg-netto { background: var(--c-netto); }
+.seg-zus { background: var(--c-zus); }
+.seg-nfz { background: var(--c-nfz); }
+.seg-pit { background: var(--c-pit); }
+.seg-ppk { background: var(--c-ppk); }
+
+.chips-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (min-width: 600px) {
+  .chips-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.chip-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.chip-dot {
+  font-size: 0.72rem;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.chip-dot::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex: none;
+}
+.dot-zus::before { background: var(--c-zus); }
+.dot-nfz::before { background: var(--c-nfz); }
+.dot-pit::before { background: var(--c-pit); }
+.dot-ppk::before { background: var(--c-ppk); }
+.dot-employer::before { background: transparent; border: 1.5px solid var(--muted); }
+
+.chip-cell strong {
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.milestone-hint {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.milestone-hint.is-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+/* Detail Card: Payslip & 12-Month Table */
+.detail-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--surface-alt);
+  padding: 3px;
+  border-radius: 10px;
+}
+.detail-tabs button {
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.detail-tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px #00000012;
+}
+
+.detail-pane { display: none; min-width: 0; }
+.detail-pane.is-active { display: block; }
+.print-only-h2 { display: none; margin: 0 0 8px; font-size: 0.96rem; }
+
+.payslip-table, .year-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.payslip-table th, .payslip-table td,
+.year-table th, .year-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+.payslip-table th, .year-table th {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.num-col { text-align: end !important; white-space: nowrap; }
+.row-strong td { font-weight: 700; background: var(--bg); }
+.row-accent td { font-weight: 700; color: var(--accent); background: var(--accent-soft); }
+.row-muted td { color: var(--muted); }
+.year-table.hide-ppk .ppk-col { display: none; }
+.year-table .sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+.year-table tr.is-milestone .sticky-col { background: var(--warn-soft); }
+.year-table tfoot .sticky-col { background: var(--bg); }
+.year-table tr.is-milestone td { background: var(--warn-soft); }
+.year-table tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; background: var(--bg); }
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 600px) {
+  .year-table th, .year-table td { padding: 4px 3px; font-size: 0.71rem; }
+  .table-scroll.has-overflow {
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  }
+}
+
+.disclaimer {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 2;
+  padding-bottom: 6px;
+}
+h2 { margin: 0; }
+h3 { margin: 1rem 0 .25rem; font-size: 0.98rem; }
+p { margin-top: .25rem; }
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 0.85rem;
+}
+.lang-row label { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+#language { min-width: 8.5rem; }
+
+#share { display: block; width: 100%; margin-top: .75rem; background: var(--soft); font-weight: 600; }
+
+.help-section { padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px; }
+#update:disabled { opacity: .6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .92rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: .92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: .84rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+#toast {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top, 0px) + 12px) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .9rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none; }
+#toast:popover-open, #toast.show { opacity: 1; }
+#toast.has-action { pointer-events: auto; }
+#undoBtn[hidden] { display: none; }
+#undoBtn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* R161: Force clean A4 printout regardless of active mobile/desktop tab */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  :root { background: #fff; color: #000; }
+  body { padding: 0; display: block; min-height: auto; }
+  main { width: 100%; display: block; }
+  #help, .tabs, #controlsCard, .detail-tabs, #toast, dialog { display: none !important; }
+  .workspace, .workspace[data-active-tab] { display: block !important; }
+  .card { border: 1px solid #bbb; background: #fff; padding: 10px 12px; margin-bottom: 10px; break-inside: avoid; }
+  #heroCard, #detailCard { display: grid !important; }
+  .detail-pane { display: block !important; margin-bottom: 10px; }
+  .print-only-h2 { display: block !important; }
+  .ratio-bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">PL UoP Brutto–Netto Calc</strong>
+          <span class="region-badge" dir="ltr">PL</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewWarn" class="law-warn" role="status" hidden></div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Calculator</button>
+      <button id="tabSchedule" type="button" role="tab" aria-selected="false" aria-controls="panelSchedule" data-text="tabSchedule">Payslip &amp; 12M</button>
+    </nav>
+
+    <div class="workspace" data-active-tab="calc">
+      <section id="controlsCard" class="card controls-card" aria-label="Payroll inputs">
+        <div class="field">
+          <span class="label" data-text="dirLabel">Calculation mode</span>
+          <div class="dir-row" role="group">
+            <button id="dirBrutto" type="button" class="dir-btn" aria-pressed="true" data-text="dirBrutto">Brutto → Netto</button>
+            <button id="dirNetto" type="button" class="dir-btn" aria-pressed="false" data-text="dirNetto">Netto → Brutto</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="amountLabel" for="amountInput" class="label" data-text="amountLabelBrutto">Gross monthly salary (Brutto, PLN)</label>
+          <div class="stepper">
+            <button id="amountDown" type="button" aria-label="-500 PLN">−500</button>
+            <input id="amountInput" type="number" size="1" inputmode="decimal" min="0" max="500000" step="100" value="10000" dir="ltr">
+            <button id="amountUp" type="button" aria-label="+500 PLN">+500</button>
+          </div>
+          <small id="amountSub" class="muted" data-text="amountSubBrutto">Monthly employment contract (Umowa o pracę) gross salary</small>
+          <div class="preset-row" role="group" aria-label="Quick amounts">
+            <button type="button" class="preset-btn" data-preset="4806" data-text="presetMin">4 806</button>
+            <button type="button" class="preset-btn" data-preset="8000">8 000</button>
+            <button type="button" class="preset-btn" data-preset="10000">10 000</button>
+            <button type="button" class="preset-btn" data-preset="15000">15 000</button>
+            <button type="button" class="preset-btn" data-preset="25000">25 000</button>
+          </div>
+        </div>
+
+        <div class="toggle-stack">
+          <button id="youngToggle" type="button" class="toggle-card" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+            <span class="toggle-copy">
+              <strong data-text="youngLabel">Ulga dla młodych (&lt; 26 yrs · PIT-0)</strong>
+              <small data-text="youngSub">PIT exempt up to 85,528 PLN gross/year</small>
+            </span>
+          </button>
+
+          <button id="ppkToggle" type="button" class="toggle-card" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+            <span class="toggle-copy">
+              <strong data-text="ppkLabel">PPK Pension Plan (2% + 1.5%)</strong>
+              <small data-text="ppkSub">Employee 2% from netto · Employer 1.5% taxed for PIT</small>
+            </span>
+          </button>
+        </div>
+
+        <details id="optionsBox" class="options-box">
+          <summary data-text="optionsSummary">Exceptions &amp; options (KUP, PIT-2, year, PPK %)</summary>
+          <div class="options-grid">
+            <label class="field">
+              <span data-text="kupLabel">Tax-deductible costs (KUP)</span>
+              <select id="kupSelect">
+                <option value="250" data-text="kup250">250 PLN (standard)</option>
+                <option value="300" data-text="kup300">300 PLN (commuter)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-text="pit2Label">PIT-2 (monthly tax-free reduction)</span>
+              <select id="pit2Select">
+                <option value="full" data-text="pit2Full">300 PLN / mo</option>
+                <option value="half" data-text="pit2Half">150 PLN / mo</option>
+                <option value="none" data-text="pit2None">0 PLN (none)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-text="yearLabel">Tax year (30× ZUS cap)</span>
+              <select id="yearSelect">
+                <option value="2026" data-text="year2026">2026 (282,600 PLN)</option>
+                <option value="2025" data-text="year2025">2025 (260,190 PLN)</option>
+              </select>
+            </label>
+            <div class="ppk-rates">
+              <label class="field">
+                <span data-text="ppkEmpLabel">Employee PPK (%)</span>
+                <input id="ppkEmpInput" type="number" size="1" inputmode="decimal" min="0.5" max="4.0" step="0.5" value="2.0" dir="ltr">
+              </label>
+              <label class="field">
+                <span data-text="ppkErLabel">Employer PPK (%)</span>
+                <input id="ppkErInput" type="number" size="1" inputmode="decimal" min="1.5" max="4.0" step="0.5" value="1.5" dir="ltr">
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <div class="action-row">
+          <button id="copySummary" type="button" class="btn-primary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copySummary">Copy summary</span>
+          </button>
+          <button id="printBtn" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span data-text="printA4">Print A4</span>
+          </button>
+          <button id="exportCsvBtn" type="button" class="btn-secondary" data-text="exportCsv">Export CSV</button>
+          <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+        </div>
+      </section>
+
+      <section id="heroCard" class="card hero-card" aria-live="polite">
+        <div class="hero-head">
+          <span id="heroLabel" class="label" data-text="heroLabelNetto">Take-home pay (Netto)</span>
+          <span id="bracketPill" class="status-pill" data-text="pill12">12% Bracket (I)</span>
+        </div>
+        <div class="hero-metric">
+          <output id="heroOutput" class="num" dir="ltr">7 147,39 zł</output>
+        </div>
+        <div id="heroSub" class="sub-metric num" dir="ltr"></div>
+
+        <div class="ratio-bar" aria-hidden="true">
+          <span id="segNetto" class="seg-netto"></span>
+          <span id="segZus" class="seg-zus"></span>
+          <span id="segNfz" class="seg-nfz"></span>
+          <span id="segPit" class="seg-pit"></span>
+          <span id="segPpk" class="seg-ppk"></span>
+        </div>
+
+        <div class="chips-grid">
+          <div class="chip-cell">
+            <span class="chip-dot dot-zus" data-text="chipZus">ZUS (13.71%)</span>
+            <strong id="chipZusVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+          <div class="chip-cell">
+            <span class="chip-dot dot-nfz" data-text="chipNfz">NFZ Health (9%)</span>
+            <strong id="chipNfzVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+          <div class="chip-cell">
+            <span class="chip-dot dot-pit" data-text="chipPit">PIT Advance</span>
+            <strong id="chipPitVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+          <div class="chip-cell">
+            <span id="chipFourthLabel" class="chip-dot dot-ppk" data-text="chipEmployer">Employer Cost</span>
+            <strong id="chipFourthVal" class="num" dir="ltr">0,00 zł</strong>
+          </div>
+        </div>
+
+        <p id="milestoneHint" class="milestone-hint"></p>
+      </section>
+
+      <section id="detailCard" class="card detail-card" aria-label="Payslip and 12-month schedule">
+        <div class="detail-tabs" role="tablist" aria-label="Detail view">
+          <button id="subTabPayslip" type="button" role="tab" aria-selected="true" aria-controls="payslipPane" data-text="payslipTitle">Monthly Payslip Breakdown (Jan)</button>
+          <button id="subTabSchedule" type="button" role="tab" aria-selected="false" aria-controls="schedulePane" data-text="scheduleTitle">12-Month Projection (Jan–Dec, PLN)</button>
+        </div>
+
+        <div id="payslipPane" class="detail-pane is-active">
+          <h2 class="print-only-h2" data-text="payslipTitle">Monthly Payslip Breakdown (Jan)</h2>
+          <table class="payslip-table">
+            <thead>
+              <tr>
+                <th data-text="payslipColItem">Component</th>
+                <th data-text="payslipColRate">Rate / Base</th>
+                <th class="num-col" data-text="payslipColAmount">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="payslipBody"></tbody>
+          </table>
+        </div>
+
+        <div id="schedulePane" class="detail-pane">
+          <h2 class="print-only-h2" data-text="scheduleTitle">12-Month Projection (Jan–Dec, PLN)</h2>
+          <div class="table-scroll">
+            <table id="yearTable" class="year-table">
+              <thead>
+                <tr>
+                  <th class="sticky-col" data-text="colMonth">Mo</th>
+                  <th class="num-col" data-text="colNetto">Netto</th>
+                  <th class="num-col" data-text="colBrutto">Brutto</th>
+                  <th class="num-col" data-text="colZus">ZUS</th>
+                  <th class="num-col" data-text="colNfz">NFZ</th>
+                  <th class="num-col" data-text="colPit">PIT</th>
+                  <th class="num-col ppk-col" data-text="colPpk">PPK</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBody"></tbody>
+              <tfoot id="scheduleFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+    <button id="share" type="button" data-text="share">Share tool</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Statutory Basis (Poland · UoP 2025–2026)</h3>
+      <p data-text="rulesBody1"></p>
+      <p data-text="rulesBody2"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-pit-netto&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A) Region-locked Poland UoP Payroll Calculator: bilingual Polish (pl) & English (en).
+// Unsupported primary browser languages fall back to English (en).
+const messages = {
+  pl: {
+    name: 'Polski',
+    appTitle: 'Kalkulator UoP Brutto–Netto',
+    regionTag: 'Polska (UoP · PIT / ZUS)',
+    language: 'Język',
+    auto: 'Automatycznie',
+    help: 'Pomoc i przepisy',
+    close: 'Zamknij',
+    share: 'Udostępnij narzędzie',
+    shareCopied: 'Skopiowano link do narzędzia.',
+    shareFailed: 'Nie udało się udostępnić ani skopiować linku.',
+    tabCalc: 'Kalkulator',
+    tabSchedule: 'Pasek i 12 mies.',
+    dirLabel: 'Kierunek obliczeń',
+    dirBrutto: 'Brutto → Netto',
+    dirNetto: 'Netto → Brutto',
+    amountLabelBrutto: 'Wynagrodzenie brutto (PLN)',
+    amountLabelNetto: 'Oczekiwane netto „na rękę” (PLN)',
+    amountSubBrutto: 'Miesięczne wynagrodzenie brutto na umowie o pracę (UoP)',
+    amountSubNetto: 'Docelowa kwota netto do wypłaty po ZUS, NFZ, PIT i PPK',
+    presetsLabel: 'Szybkie kwoty',
+    presetMin: '4 806',
+    youngLabel: 'Ulga dla młodych (< 26 lat · PIT-0)',
+    youngSub: 'Zwolnienie z PIT do 85 528 zł brutto rocznie',
+    ppkLabel: 'Uczestnictwo w PPK (2% + 1,5%)',
+    ppkSub: 'Pracownik 2% od netto · Pracodawca 1,5% opodatkowane PIT',
+    optionsSummary: 'Parametry dodatkowe (KUP, PIT-2, rok, % PPK)',
+    kupLabel: 'Koszty uzyskania przychodu (KUP)',
+    kup250: '250 zł (standard)',
+    kup300: '300 zł (dojazd)',
+    pit2Label: 'PIT-2 (kwota zmniejszająca podatek)',
+    pit2Full: '300 zł / mies.',
+    pit2Half: '150 zł / mies.',
+    pit2None: '0 zł (brak)',
+    yearLabel: 'Rok podatkowy (limit 30× ZUS)',
+    year2026: '2026 (282 600 zł)',
+    year2025: '2025 (260 190 zł)',
+    ppkEmpLabel: 'Wpłata pracownika PPK (%)',
+    ppkErLabel: 'Wpłata pracodawcy PPK (%)',
+    copySummary: 'Kopiuj wynik',
+    copiedSummary: 'Skopiowano podsumowanie płacowe.',
+    printA4: 'Drukuj A4',
+    exportCsv: 'Eksport CSV',
+    csvExported: 'Pobrano plik CSV (12 miesięcy).',
+    resetBtn: 'Przywróć',
+    resetDone: 'Przywrócono domyślne parametry.',
+    undo: 'Cofnij',
+    restored: 'Cofnięto zmianę.',
+    heroLabelNetto: 'Do wypłaty (Netto)',
+    heroLabelBrutto: 'Wymagane Brutto (UoP)',
+    heroSubBrutto: 'Z brutto {brutto} · efektywnie {pct}% na rękę',
+    heroSubNetto: 'Aby otrzymać {netto} netto · koszt pracodawcy {employer}',
+    chipZus: 'ZUS (13,71%)',
+    chipNfz: 'Zdrowotna (9%)',
+    chipPit: 'Zaliczka PIT',
+    chipPpk: 'PPK prac. ({pct}%)',
+    chipEmployer: 'Koszt pracodawcy',
+    pillPit0: 'PIT-0 (<26 lat)',
+    pill12: 'Skala 12% (I próg)',
+    pill32: 'Skala 32% (II próg)',
+    milestoneNone: 'W skali roku mieści się w I progu 12% (bez przekroczenia limitów).',
+    milestonePit0: 'Limit ulgi 85 528 zł wyczerpie się w {month}. mies.',
+    milestone32: 'Próg 120 000 zł (32% PIT) przekroczony od {month}. mies.',
+    milestoneCap: 'Limit 30× ZUS osiągnięty w {month}. mies.',
+    payslipTitle: 'Miesięczny pasek płacowy (styczeń)',
+    payslipColItem: 'Składnik',
+    payslipColRate: 'Stawka / podstawa',
+    payslipColAmount: 'Kwota',
+    rowBrutto: 'Wynagrodzenie brutto',
+    rowEmerytalna: 'Składka emerytalna',
+    rowRentowa: 'Składka rentowa',
+    rowChorobowa: 'Składka chorobowa',
+    rowZusSum: 'Razem ZUS pracownika',
+    rowHealthBase: 'Podstawa wymiaru NFZ',
+    rowNfz: 'Składka zdrowotna (NFZ)',
+    rowKup: 'Koszty uzyskania (KUP)',
+    rowPpkErTax: 'PPK pracodawcy (przychód PIT)',
+    rowTaxBase: 'Podstawa opodatkowania (zaokr.)',
+    rowPit2: 'Kwota zmniejszająca (PIT-2)',
+    rowPitAdvance: 'Zaliczka na podatek PIT',
+    rowPpkEmp: 'PPK pracownika (potrącenie)',
+    rowNetto: 'Wynagrodzenie netto (na rękę)',
+    rowErZus: 'ZUS pracodawcy (~20,48%)',
+    rowErTotal: 'Całkowity koszt pracodawcy',
+    scheduleTitle: 'Symulacja 12-miesięczna (I–XII, zł)',
+    colMonth: 'Mies.',
+    colBrutto: 'Brutto',
+    colZus: 'ZUS',
+    colNfz: 'NFZ',
+    colPit: 'PIT',
+    colPpk: 'PPK',
+    colNetto: 'Netto',
+    colTotal: 'Razem',
+    reviewWarn: 'Uwaga: data przeglądu parametrów ({due}) minęła — sprawdź aktualne stawki w oficjalnych komunikatach MF/ZUS. Kalkulator nadal działa.',
+    disclaimerShort: 'Wyłącznie do celów orientacyjnych (nie stanowi porady podatkowej ani prawnej). Przepisy PL UoP 2025–2026: Ministerstwo Finansów, ZUS, NFZ.',
+    rulesHeading: 'Zasady prawne (Polska · UoP 2025–2026)',
+    rulesBody1: 'Obliczenia w pełnych groszach (bez błędów zaokrągleń): ZUS pracownika 13,71% (emerytalna 9,76%, rentowa 1,50% z limitem 30-krotności, chorobowa 2,45%), składka zdrowotna NFZ 9% od (brutto − ZUS), podstawa PIT i zaliczka zaokrąglone do pełnych złotych.',
+    rulesBody2: 'Skala PIT: 12% do 120 000 zł podstawy rocznie, 32% powyżej progu; kwota wolna 30 000 zł (300 zł/mies. przy PIT-2). Ulga dla młodych (<26 lat) zwalnia z PIT przychód do 85 528 zł rocznie (ZUS i NFZ nadal obowiązują). Wpłata pracodawcy na PPK zwiększa podstawę PIT.',
+    regionHeading: 'Zakres terytorialny i zastrzeżenie',
+    regionNotice: 'Narzędzie przeznaczone wyłącznie do polskiej umowy o pracę (UoP). Wyłącznie do celów poglądowych — nie stanowi formalnej porady prawnej ani podatkowej. W razie wątpliwości skonsultuj się z księgowym lub sprawdź podatki.gov.pl.',
+    pastTitle: 'Historia wersji',
+    pastCurrent: 'Bieżąca wersja',
+    pastHint: 'Otwórz archiwalną wersję w nowej karcie z oddzielnymi ustawieniami lub pobierz jej plik HTML.',
+    openPast: 'Otwórz',
+    savePast: 'Pobierz',
+    pastAll: 'Pokaż wszystkie wersje',
+    pastLoading: 'Ładowanie…',
+    pastEmpty: 'Brak starszych wersji.',
+    pastUnavailable: 'Połącz się z internetem i otwórz ponownie, aby ponowić.',
+    installApple: 'W Safari stuknij Udostępnij → Do ekranu głównego → Dodaj.',
+    installAndroid: 'W Chrome otwórz menu ⋮ i wybierz Zainstaluj lub Dodaj do ekranu głównego.',
+    download: 'Pobierz HTML offline',
+    browserUpdates: 'Przeglądarka sprawdza aktualizacje przy otwarciu tej strony.',
+    updates: 'Aby zaktualizować zainstalowaną aplikację, wybierz „Sprawdź i zainstaluj aktualizację”.',
+    downloadHelp: 'Zapisuje bieżącą wersję jako pojedynczy plik HTML do pracy offline.',
+    fixedVersion: 'Plik HTML nigdy nie aktualizuje się automatycznie. Pobierz ponownie, aby uzyskać nowszą wersję.',
+    author: 'TaiOne brzmi jak Tajwan. Jeśli te małe narzędzia ułatwiają Ci dzień, mam nadzieję, że przybliżą Ci też Tajwan.',
+    feedback: 'Zgłoś problem / sugestię / pomysł',
+    moreApps: 'Więcej aplikacji TaiOne ↗',
+    moreAppsAria: 'Więcej aplikacji TaiOne (otwiera w nowej karcie)',
+    checkUpdate: 'Sprawdź i zainstaluj aktualizację',
+    checking: 'Sprawdzanie…',
+    latest: 'Masz najnowszą wersję.',
+    updated: 'Zapisano aktualizację. Zostanie użyta przy następnym otwarciu.',
+    updateFailed: 'Aktualizacja nie powiodła się. Spróbuj ponownie online.'
+  },
+  en: {
+    name: 'English',
+    appTitle: 'PL UoP Brutto–Netto Calc',
+    regionTag: 'Poland (UoP · PIT / ZUS)',
+    language: 'Language',
+    auto: 'Automatic',
+    help: 'Help & Tax Rules',
+    close: 'Close',
+    share: 'Share tool',
+    shareCopied: 'Tool link copied to clipboard.',
+    shareFailed: 'Unable to share or copy link.',
+    tabCalc: 'Calculator',
+    tabSchedule: 'Payslip & 12M',
+    dirLabel: 'Calculation mode',
+    dirBrutto: 'Brutto → Netto',
+    dirNetto: 'Netto → Brutto',
+    amountLabelBrutto: 'Gross monthly salary (Brutto, PLN)',
+    amountLabelNetto: 'Target take-home pay (Netto, PLN)',
+    amountSubBrutto: 'Monthly employment contract (Umowa o pracę) gross salary',
+    amountSubNetto: 'Target net bank transfer after ZUS, NFZ, PIT and PPK',
+    presetsLabel: 'Quick amounts',
+    presetMin: '4 806',
+    youngLabel: 'Ulga dla młodych (< 26 yrs · PIT-0)',
+    youngSub: 'PIT exempt up to 85,528 PLN gross/year',
+    ppkLabel: 'PPK Pension Plan (2% + 1.5%)',
+    ppkSub: 'Employee 2% from netto · Employer 1.5% taxed for PIT',
+    optionsSummary: 'Exceptions & options (KUP, PIT-2, year, PPK %)',
+    kupLabel: 'Tax-deductible costs (KUP)',
+    kup250: '250 PLN (standard)',
+    kup300: '300 PLN (commuter)',
+    pit2Label: 'PIT-2 (monthly tax-free reduction)',
+    pit2Full: '300 PLN / mo',
+    pit2Half: '150 PLN / mo',
+    pit2None: '0 PLN (none)',
+    yearLabel: 'Tax year (30× ZUS cap)',
+    year2026: '2026 (282,600 PLN)',
+    year2025: '2025 (260,190 PLN)',
+    ppkEmpLabel: 'Employee PPK rate (%)',
+    ppkErLabel: 'Employer PPK rate (%)',
+    copySummary: 'Copy summary',
+    copiedSummary: 'Payroll summary copied.',
+    printA4: 'Print A4',
+    exportCsv: 'Export CSV',
+    csvExported: '12-month CSV downloaded.',
+    resetBtn: 'Reset',
+    resetDone: 'Reset to default parameters.',
+    undo: 'Undo',
+    restored: 'Change undone.',
+    heroLabelNetto: 'Take-home pay (Netto)',
+    heroLabelBrutto: 'Required Gross (Brutto)',
+    heroSubBrutto: 'From {brutto} gross · {pct}% take-home ratio',
+    heroSubNetto: 'To receive {netto} net · total employer cost {employer}',
+    chipZus: 'ZUS (13.71%)',
+    chipNfz: 'NFZ Health (9%)',
+    chipPit: 'PIT Advance',
+    chipPpk: 'PPK Emp. ({pct}%)',
+    chipEmployer: 'Employer Cost',
+    pillPit0: 'PIT-0 (<26 yrs)',
+    pill12: '12% Bracket (I)',
+    pill32: '32% Bracket (II)',
+    milestoneNone: 'Stays within the 12% PIT bracket all year (no caps crossed).',
+    milestonePit0: '85,528 PLN PIT-0 cap runs out in month {month}.',
+    milestone32: '120,000 PLN threshold (32% PIT) starts in month {month}.',
+    milestoneCap: '30× ZUS pension/disability cap reached in month {month}.',
+    payslipTitle: 'Monthly Payslip Breakdown (Jan)',
+    payslipColItem: 'Component',
+    payslipColRate: 'Rate / Base',
+    payslipColAmount: 'Amount',
+    rowBrutto: 'Gross Salary (Brutto)',
+    rowEmerytalna: 'Pension (Emerytalna)',
+    rowRentowa: 'Disability (Rentowa)',
+    rowChorobowa: 'Sickness (Chorobowa)',
+    rowZusSum: 'Total Employee ZUS',
+    rowHealthBase: 'NFZ Health Base',
+    rowNfz: 'NFZ Health Insurance',
+    rowKup: 'Deductible Costs (KUP)',
+    rowPpkErTax: 'Employer PPK (PIT taxable)',
+    rowTaxBase: 'PIT Tax Base (rounded)',
+    rowPit2: 'PIT-2 Reduction',
+    rowPitAdvance: 'PIT Tax Advance',
+    rowPpkEmp: 'Employee PPK Deduction',
+    rowNetto: 'Net Take-Home (Netto)',
+    rowErZus: 'Employer ZUS (~20.48%)',
+    rowErTotal: 'Total Employer Cost',
+    scheduleTitle: '12-Month Projection (Jan–Dec, PLN)',
+    colMonth: 'Mo',
+    colBrutto: 'Brutto',
+    colZus: 'ZUS',
+    colNfz: 'NFZ',
+    colPit: 'PIT',
+    colPpk: 'PPK',
+    colNetto: 'Netto',
+    colTotal: 'Total',
+    reviewWarn: 'Notice: statutory review date ({due}) has passed — verify current rates in official MF/ZUS announcements. Calculator remains open.',
+    disclaimerShort: 'For local calculation reference only (not formal tax or legal advice). Polish UoP rules 2025–2026: Ministerstwo Finansów, ZUS, NFZ.',
+    rulesHeading: 'Statutory Basis (Poland · UoP 2025–2026)',
+    rulesBody1: 'Exact integer-grosz math: Employee ZUS 13.71% (9.76% pension, 1.50% disability subject to 30× annual cap, 2.45% sickness uncapped), NFZ health 9% on (Brutto − ZUS), PIT base and monthly advance rounded to full PLN per Ordynacja podatkowa.',
+    rulesBody2: 'PIT scale: 12% up to 120,000 PLN annual tax base, 32% above; 30,000 PLN tax-free allowance (300 PLN/mo via PIT-2). Ulga dla młodych (<26) exempts PIT up to 85,528 PLN/yr (ZUS and NFZ still apply). Employer PPK is added to PIT taxable income.',
+    regionHeading: 'Applicable Region & Disclaimer',
+    regionNotice: 'Applies strictly to Polish employment contracts (Umowa o pracę). For local calculation reference only — not formal tax or legal advice. Consult a certified Polish księgowy or podatki.gov.pl for filing.',
+    pastTitle: 'Version history',
+    pastCurrent: 'Current version',
+    pastHint: 'Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.',
+    openPast: 'Open',
+    savePast: 'Download',
+    pastAll: 'Show all versions',
+    pastLoading: 'Loading…',
+    pastEmpty: 'No earlier versions available.',
+    pastUnavailable: 'Connect to the internet and reopen version history to retry.',
+    installApple: 'In Safari, tap Share → Add to Home Screen → Add.',
+    installAndroid: 'In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.',
+    download: 'Download offline HTML',
+    browserUpdates: 'Your browser checks for updates when you open this page.',
+    updates: 'To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.',
+    downloadHelp: 'Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.',
+    fixedVersion: 'The HTML file never updates itself, even online. Download it again for a newer version.',
+    author: 'TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.',
+    feedback: 'Report issue / suggestion / wish',
+    moreApps: 'More apps by TaiOne ↗',
+    moreAppsAria: 'More apps by TaiOne (opens in a new tab)',
+    checkUpdate: 'Check for updates and install',
+    checking: 'Checking…',
+    latest: 'Already up to date.',
+    updated: 'Update saved. It will apply next time you open the app.',
+    updateFailed: 'Update failed. Try again when online.'
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Poland UoP (Umowa o pracę) Brutto-Netto & PIT Payroll Calculation Engine
+// Statutory rates (2025-2026):
+// - ZUS Employee: Emerytalna 9.76% + Rentowa 1.50% (both capped at 30x avg wage) + Chorobowa 2.45% (uncapped) = 13.71%
+// - NFZ Health: 9.00% of (Brutto - ZUS Employee)
+// - PIT Scale: 12% up to 120,000 PLN tax base, 32% above 120,000 PLN
+// - Kwota wolna: 30,000 PLN/year (PIT-2 reducing amount: 300 PLN/month)
+// - KUP: 250 PLN/month (standard) or 300 PLN/month (commuter / podwyższone)
+// - Ulga dla młodych (<26): PIT-0 up to 85,528 PLN/year gross revenue
+// - PPK: 2.0% employee (0.5%-4.0%), 1.5% employer (1.5%-4.0%, taxable for PIT)
+// - Employer ZUS: 9.76% + 6.50% (capped 30x) + 1.67% + 2.45% + 0.10% = 20.48%
+
+const LAW_META = Object.freeze({
+  region: 'PL',
+  taxYear: '2025-2026',
+  effectiveFrom: '2025-01-01',
+  reviewDue: '2027-01-01',
+  authority: 'Ministerstwo Finansów / ZUS / NFZ (Poland)',
+  officialUrl: 'https://www.podatki.gov.pl/pit/'
+});
+
+const YEAR_PARAMS = Object.freeze({
+  2026: Object.freeze({
+    year: 2026,
+    zusCapGrosze: 28_260_000, // 282,600.00 PLN (30 x 9,420 PLN)
+    minWageGrosze: 480_600    // 4,806.00 PLN
+  }),
+  2025: Object.freeze({
+    year: 2025,
+    zusCapGrosze: 26_019_000, // 260,190.00 PLN (30 x 8,673 PLN)
+    minWageGrosze: 466_600    // 4,666.00 PLN
+  })
+});
+
+const RATES = Object.freeze({
+  empEmerytalnaBps: 976,   // 9.76%
+  empRentowaBps: 150,      // 1.50%
+  empChorobowaBps: 245,    // 2.45%
+  nfzBps: 900,             // 9.00%
+  pitRate1Bps: 1200,       // 12.00%
+  pitRate2Bps: 3200,       // 32.00%
+  pitThresholdGrosze: 12_000_000, // 120,000.00 PLN
+  pit0LimitGrosze: 8_552_800,     // 85,528.00 PLN
+  pit2MonthlyGrosze: 30_000,      // 300.00 PLN/month (30,000 * 12% / 12)
+  kupStandardGrosze: 25_000,      // 250.00 PLN
+  kupCommuterGrosze: 30_000,      // 300.00 PLN
+  erEmerytalnaBps: 976,    // 9.76%
+  erRentowaBps: 650,       // 6.50%
+  erWypadkowaBps: 167,     // 1.67% standard
+  erFpBps: 245,            // 2.45%
+  erFgspBps: 10            // 0.10%
+});
+
+const MAX_GROSZE = 50_000_000; // 500,000.00 PLN/month upper bound
+
+function isLawReviewOverdue(now = new Date()) {
+  const [y, m, d] = LAW_META.reviewDue.split('-').map(Number);
+  const dueUtc = Date.UTC(y, m - 1, d);
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return todayUtc > dueUtc;
+}
+
+function clampGrosze(val, fallback = 1_000_000) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(MAX_GROSZE, Math.max(0, Math.round(n)));
+}
+
+function roundToFullPlnGrosze(grosze) {
+  return Math.round(grosze / 100) * 100;
+}
+
+function applyBps(amountGrosze, bps) {
+  return Math.round((amountGrosze * bps) / 10000);
+}
+
+function normalizeConfig(input = {}) {
+  const year = input.year === 2025 ? 2025 : 2026;
+  const direction = input.direction === 'netto' ? 'netto' : 'brutto';
+  const amountGrosze = clampGrosze(input.amountGrosze, 1_000_000);
+  const youngRelief = Boolean(input.youngRelief);
+  const ppkEnabled = Boolean(input.ppkEnabled);
+  const ppkEmpBps = Number.isFinite(Number(input.ppkEmpBps))
+    ? Math.min(400, Math.max(50, Math.round(Number(input.ppkEmpBps))))
+    : 200;
+  const ppkErBps = Number.isFinite(Number(input.ppkErBps))
+    ? Math.min(400, Math.max(150, Math.round(Number(input.ppkErBps))))
+    : 150;
+  const kupCommuter = Boolean(input.kupCommuter);
+  const pit2Mode = input.pit2Mode === 'none' ? 'none' : input.pit2Mode === 'half' ? 'half' : 'full';
+  return {
+    year,
+    direction,
+    amountGrosze,
+    youngRelief,
+    ppkEnabled,
+    ppkEmpBps,
+    ppkErBps,
+    kupCommuter,
+    pit2Mode
+  };
+}
+
+function pit2GroszeForMode(mode) {
+  if (mode === 'none') return 0;
+  if (mode === 'half') return 15_000;
+  return RATES.pit2MonthlyGrosze;
+}
+
+function computeMonthFromBrutto(bruttoGrosze, cfg, cum = { ytdZusBase: 0, ytdPit0Used: 0, ytdTaxBase: 0 }) {
+  const gross = clampGrosze(bruttoGrosze, 0);
+  const yearSpec = YEAR_PARAMS[cfg.year] || YEAR_PARAMS[2026];
+
+  // 1. ZUS Employee (capped at 30x for emerytalna + rentowa)
+  const capRemaining = Math.max(0, yearSpec.zusCapGrosze - cum.ytdZusBase);
+  const cappedBase = Math.min(gross, capRemaining);
+  const zusCapHit = gross > capRemaining;
+
+  const emerytalna = applyBps(cappedBase, RATES.empEmerytalnaBps);
+  const rentowa = applyBps(cappedBase, RATES.empRentowaBps);
+  const chorobowa = applyBps(gross, RATES.empChorobowaBps);
+  const zusTotal = emerytalna + rentowa + chorobowa;
+
+  // 2. NFZ Health (9% of Brutto - ZUS)
+  const healthBase = Math.max(0, gross - zusTotal);
+  const nfz = applyBps(healthBase, RATES.nfzBps);
+
+  // 3. PPK
+  const ppkEmployee = cfg.ppkEnabled ? applyBps(gross, cfg.ppkEmpBps) : 0;
+  const ppkEmployer = cfg.ppkEnabled ? applyBps(gross, cfg.ppkErBps) : 0;
+
+  // 4. PIT Revenue & Ulga dla młodych (<26, up to 85,528 PLN/yr)
+  const totalPitRevenue = gross + ppkEmployer;
+  let pit0Used = 0;
+  let taxableRevenue = totalPitRevenue;
+  if (cfg.youngRelief) {
+    const pit0Remaining = Math.max(0, RATES.pit0LimitGrosze - cum.ytdPit0Used);
+    pit0Used = Math.min(totalPitRevenue, pit0Remaining);
+    taxableRevenue = totalPitRevenue - pit0Used;
+  }
+
+  // ZUS attributable to PIT-exempt revenue is not tax-deductible (Art. 26 ust. 1 pkt 2)
+  let deductibleZus = 0;
+  if (taxableRevenue > 0 && gross > 0) {
+    if (pit0Used === 0) {
+      deductibleZus = zusTotal;
+    } else {
+      const taxableGrossPortion = Math.max(0, gross - pit0Used);
+      deductibleZus = Math.round((zusTotal * taxableGrossPortion) / gross);
+    }
+  }
+
+  const rawKup = cfg.kupCommuter ? RATES.kupCommuterGrosze : RATES.kupStandardGrosze;
+  const effectiveKup = taxableRevenue > 0 ? Math.min(rawKup, Math.max(0, taxableRevenue - deductibleZus)) : 0;
+  const taxBase = taxableRevenue > 0
+    ? Math.max(0, roundToFullPlnGrosze(taxableRevenue - deductibleZus - effectiveKup))
+    : 0;
+
+  // 5. Progressive PIT (12% up to 120,000 PLN, 32% above)
+  const beforeTaxBase = cum.ytdTaxBase;
+  const afterTaxBase = beforeTaxBase + taxBase;
+  let grossTax = 0;
+  let bracket = cfg.youngRelief && taxableRevenue === 0 ? 'pit0' : '12';
+
+  if (taxBase > 0) {
+    if (afterTaxBase <= RATES.pitThresholdGrosze) {
+      grossTax = applyBps(taxBase, RATES.pitRate1Bps);
+      bracket = '12';
+    } else if (beforeTaxBase >= RATES.pitThresholdGrosze) {
+      grossTax = applyBps(taxBase, RATES.pitRate2Bps);
+      bracket = '32';
+    } else {
+      const part12 = RATES.pitThresholdGrosze - beforeTaxBase;
+      const part32 = taxBase - part12;
+      grossTax = applyBps(part12, RATES.pitRate1Bps) + applyBps(part32, RATES.pitRate2Bps);
+      bracket = '12/32';
+    }
+  }
+
+  const pit2Applied = taxableRevenue > 0 ? pit2GroszeForMode(cfg.pit2Mode) : 0;
+  const pitAdvance = taxableRevenue > 0
+    ? Math.max(0, roundToFullPlnGrosze(grossTax - pit2Applied))
+    : 0;
+
+  // 6. Netto (zero-leak integer identity: netto + zusTotal + nfz + pitAdvance + ppkEmployee === gross)
+  const netto = gross - zusTotal - nfz - pitAdvance - ppkEmployee;
+
+  // 7. Employer Cost
+  const erEmerytalna = applyBps(cappedBase, RATES.erEmerytalnaBps);
+  const erRentowa = applyBps(cappedBase, RATES.erRentowaBps);
+  const erWypadkowa = applyBps(gross, RATES.erWypadkowaBps);
+  const erFp = applyBps(gross, RATES.erFpBps);
+  const erFgsp = applyBps(gross, RATES.erFgspBps);
+  const employerZus = erEmerytalna + erRentowa + erWypadkowa + erFp + erFgsp;
+  const employerTotal = gross + employerZus + ppkEmployer;
+
+  return {
+    brutto: gross,
+    emerytalna,
+    rentowa,
+    chorobowa,
+    zusTotal,
+    healthBase,
+    nfz,
+    ppkEmployee,
+    ppkEmployer,
+    pit0Used,
+    taxableRevenue,
+    deductibleZus,
+    kup: effectiveKup,
+    taxBase,
+    grossTax,
+    pit2Applied,
+    pitAdvance,
+    netto,
+    employerZus,
+    employerTotal,
+    bracket,
+    zusCapHit,
+    nextCum: {
+      ytdZusBase: cum.ytdZusBase + cappedBase,
+      ytdPit0Used: cum.ytdPit0Used + pit0Used,
+      ytdTaxBase: afterTaxBase
+    }
+  };
+}
+
+function solveBruttoForNetto(targetNettoGrosze, cfg) {
+  const target = clampGrosze(targetNettoGrosze, 0);
+  if (target === 0) return 0;
+  let lo = target;
+  let hi = Math.min(MAX_GROSZE, Math.max(target * 2 + 100_000, 100_000));
+  while (hi < MAX_GROSZE && computeMonthFromBrutto(hi, cfg).netto < target) {
+    hi = Math.min(MAX_GROSZE, hi * 2);
+  }
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const res = computeMonthFromBrutto(mid, cfg);
+    if (res.netto < target) lo = mid + 1;
+    else hi = mid;
+  }
+  // Because Polish PIT advances step in 1 PLN (100 gr) increments, scan +-2 PLN
+  // around the binary-search boundary to pick the best exact/clean Brutto.
+  let bestG = lo;
+  let bestDiff = Math.abs(computeMonthFromBrutto(lo, cfg).netto - target);
+  const scanMin = Math.max(0, lo - 200);
+  const scanMax = Math.min(MAX_GROSZE, lo + 200);
+  for (let g = scanMin; g <= scanMax; g++) {
+    const diff = Math.abs(computeMonthFromBrutto(g, cfg).netto - target);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestG = g;
+    } else if (diff === bestDiff) {
+      const gClean = g % 100 === 0;
+      const bestClean = bestG % 100 === 0;
+      if ((gClean && !bestClean) || (gClean === bestClean && g < bestG)) {
+        bestG = g;
+      }
+    }
+  }
+  return bestG;
+}
+
+function calculatePayroll(input = {}) {
+  const cfg = normalizeConfig(input);
+  const monthlyBrutto = cfg.direction === 'netto'
+    ? solveBruttoForNetto(cfg.amountGrosze, cfg)
+    : cfg.amountGrosze;
+
+  let cum = { ytdZusBase: 0, ytdPit0Used: 0, ytdTaxBase: 0 };
+  const months = [];
+  let pit0ExhaustedMonth = null;
+  let bracket32Month = null;
+  let zusCapMonth = null;
+
+  const totals = {
+    brutto: 0,
+    zusTotal: 0,
+    nfz: 0,
+    pitAdvance: 0,
+    ppkEmployee: 0,
+    ppkEmployer: 0,
+    netto: 0,
+    employerTotal: 0
+  };
+
+  for (let m = 1; m <= 12; m++) {
+    const row = computeMonthFromBrutto(monthlyBrutto, cfg, cum);
+    row.month = m;
+    months.push(row);
+    cum = row.nextCum;
+
+    if (cfg.youngRelief && pit0ExhaustedMonth === null && row.taxableRevenue > 0) {
+      pit0ExhaustedMonth = m;
+    }
+    if (bracket32Month === null && (row.bracket === '32' || row.bracket === '12/32')) {
+      bracket32Month = m;
+    }
+    if (zusCapMonth === null && row.zusCapHit) {
+      zusCapMonth = m;
+    }
+
+    totals.brutto += row.brutto;
+    totals.zusTotal += row.zusTotal;
+    totals.nfz += row.nfz;
+    totals.pitAdvance += row.pitAdvance;
+    totals.ppkEmployee += row.ppkEmployee;
+    totals.ppkEmployer += row.ppkEmployer;
+    totals.netto += row.netto;
+    totals.employerTotal += row.employerTotal;
+  }
+
+  return {
+    config: cfg,
+    yearSpec: YEAR_PARAMS[cfg.year],
+    monthly: months[0],
+    months,
+    totals,
+    milestones: {
+      pit0ExhaustedMonth,
+      bracket32Month,
+      zusCapMonth
+    }
+  };
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+  if (/[",\n\r]/.test(safe)) return '"' + safe.replaceAll('"', '""') + '"';
+  return safe;
+}
+
+function buildPayrollCsv(result, headers) {
+  const cols = headers || ['Month', 'Brutto (PLN)', 'ZUS (PLN)', 'NFZ (PLN)', 'PIT (PLN)', 'PPK Emp (PLN)', 'Netto (PLN)', 'Employer Cost (PLN)'];
+  const fmt = g => (g / 100).toFixed(2);
+  const lines = [cols.map(escapeCsvCell).join(',')];
+  for (const r of result.months) {
+    lines.push([
+      r.month,
+      fmt(r.brutto),
+      fmt(r.zusTotal),
+      fmt(r.nfz),
+      fmt(r.pitAdvance),
+      fmt(r.ppkEmployee),
+      fmt(r.netto),
+      fmt(r.employerTotal)
+    ].map(escapeCsvCell).join(','));
+  }
+  lines.push([
+    'TOTAL',
+    fmt(result.totals.brutto),
+    fmt(result.totals.zusTotal),
+    fmt(result.totals.nfz),
+    fmt(result.totals.pitAdvance),
+    fmt(result.totals.ppkEmployee),
+    fmt(result.totals.netto),
+    fmt(result.totals.employerTotal)
+  ].map(escapeCsvCell).join(','));
+  return '\uFEFF' + lines.join('\r\n');
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    YEAR_PARAMS,
+    RATES,
+    MAX_GROSZE,
+    isLawReviewOverdue,
+    clampGrosze,
+    roundToFullPlnGrosze,
+    normalizeConfig,
+    computeMonthFromBrutto,
+    solveBruttoForNetto,
+    calculatePayroll,
+    escapeCsvCell,
+    buildPayrollCsv
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const langStorageKey = 'pl-pit-netto.language';
+const stateStorageKey = 'pl-pit-netto.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  year: 2026,
+  direction: 'brutto',
+  amountGrosze: 1_000_000, // 10,000.00 PLN realistic starter example
+  youngRelief: false,
+  ppkEnabled: false,
+  ppkEmpBps: 200,
+  ppkErBps: 150,
+  kupCommuter: false,
+  pit2Mode: 'full'
+});
+
+let state = loadSavedState();
+let lastUndoState = null;
+let toastTimer = 0;
+
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem('archive:pl-pit-netto:v001:' + stateStorageKey);
+    if (!raw) return { ...DEFAULT_STATE };
+    const parsed = JSON.parse(raw);
+    return normalizeConfig(parsed);
+  } catch {
+    try { localStorage.removeItem('archive:pl-pit-netto:v001:' + stateStorageKey); } catch {}
+    return { ...DEFAULT_STATE };
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:pl-pit-netto:v001:' + stateStorageKey, JSON.stringify(state));
+  } catch {}
+}
+
+function showToast(message, undoSnapshot = null, durationMs = 2600) {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (undoSnapshot) {
+    lastUndoState = undoSnapshot;
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else {
+    lastUndoState = null;
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+undoBtn.onclick = () => {
+  if (!lastUndoState) return;
+  state = normalizeConfig(lastUndoState);
+  lastUndoState = null;
+  saveState();
+  syncInputsFromState();
+  render();
+  showToast(currentMessages().restored);
+};
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:pl-pit-netto:v001:' + langStorageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function currentMessages() {
+  return messages[currentLang()] || messages.en;
+}
+
+function formatPln(grosze) {
+  const neg = grosze < 0;
+  const abs = Math.abs(Math.round(grosze));
+  const pln = Math.floor(abs / 100);
+  const gr = String(abs % 100).padStart(2, '0');
+  const intStr = String(pln).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return `${neg ? '−' : ''}${intStr},${gr} zł`;
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key] !== undefined) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'pl-pit-netto', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:pl-pit-netto:v001:' + langStorageKey, choice);
+    else localStorage.removeItem('archive:pl-pit-netto:v001:' + langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = currentMessages();
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function syncInputsFromState() {
+  el('dirBrutto').setAttribute('aria-pressed', String(state.direction === 'brutto'));
+  el('dirNetto').setAttribute('aria-pressed', String(state.direction === 'netto'));
+  el('amountInput').value = (state.amountGrosze / 100).toFixed(state.amountGrosze % 100 === 0 ? 0 : 2);
+  el('youngToggle').setAttribute('aria-pressed', String(state.youngRelief));
+  el('ppkToggle').setAttribute('aria-pressed', String(state.ppkEnabled));
+  el('kupSelect').value = state.kupCommuter ? '300' : '250';
+  el('pit2Select').value = state.pit2Mode;
+  el('yearSelect').value = String(state.year);
+  el('ppkEmpInput').value = (state.ppkEmpBps / 100).toFixed(1);
+  el('ppkErInput').value = (state.ppkErBps / 100).toFixed(1);
+  for (const btn of document.querySelectorAll('.preset-btn')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.preset) * 100 === state.amountGrosze));
+  }
+}
+
+function renderPayslip(m, cfg, t) {
+  const rows = [
+    { label: t.rowBrutto, rate: '100%', val: m.brutto, cls: 'row-strong' },
+    { label: t.rowEmerytalna, rate: '9.76%', val: -m.emerytalna },
+    { label: t.rowRentowa, rate: '1.50%', val: -m.rentowa },
+    { label: t.rowChorobowa, rate: '2.45%', val: -m.chorobowa },
+    { label: t.rowZusSum, rate: '13.71%', val: -m.zusTotal, cls: 'row-strong' },
+    { label: t.rowHealthBase, rate: 'Brutto − ZUS', val: m.healthBase, cls: 'row-muted' },
+    { label: t.rowNfz, rate: '9.00%', val: -m.nfz },
+    { label: t.rowKup, rate: cfg.kupCommuter ? '300 zł' : '250 zł', val: m.kup, cls: 'row-muted' }
+  ];
+  if (cfg.ppkEnabled) {
+    rows.push({
+      label: t.rowPpkErTax,
+      rate: `${(cfg.ppkErBps / 100).toFixed(1)}%`,
+      val: m.ppkEmployer,
+      cls: 'row-muted'
+    });
+  }
+  rows.push(
+    { label: t.rowTaxBase, rate: 'PLN', val: m.taxBase, cls: 'row-muted' },
+    { label: t.rowPit2, rate: cfg.pit2Mode === 'none' ? '0 zł' : cfg.pit2Mode === 'half' ? '150 zł' : '300 zł', val: m.pit2Applied, cls: 'row-muted' },
+    { label: t.rowPitAdvance, rate: m.bracket === 'pit0' ? '0% (PIT-0)' : m.bracket === '32' ? '32%' : m.bracket === '12/32' ? '12% / 32%' : '12%', val: -m.pitAdvance }
+  );
+  if (cfg.ppkEnabled) {
+    rows.push({
+      label: t.rowPpkEmp,
+      rate: `${(cfg.ppkEmpBps / 100).toFixed(1)}%`,
+      val: -m.ppkEmployee
+    });
+  }
+  rows.push(
+    { label: t.rowNetto, rate: m.brutto > 0 ? `${((m.netto / m.brutto) * 100).toFixed(1)}%` : '0%', val: m.netto, cls: 'row-accent' },
+    { label: t.rowErZus, rate: '~20.48%', val: m.employerZus, cls: 'row-muted' },
+    { label: t.rowErTotal, rate: 'Super Brutto', val: m.employerTotal, cls: 'row-strong' }
+  );
+
+  const body = el('payslipBody');
+  body.textContent = '';
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    if (r.cls) tr.className = r.cls;
+    const td1 = document.createElement('td');
+    td1.textContent = r.label;
+    const td2 = document.createElement('td');
+    td2.textContent = r.rate;
+    const td3 = document.createElement('td');
+    td3.className = 'num-col';
+    td3.dir = 'ltr';
+    td3.textContent = formatPln(r.val);
+    tr.append(td1, td2, td3);
+    body.append(tr);
+  }
+}
+
+function formatNum(grosze) {
+  const neg = grosze < 0;
+  const abs = Math.abs(Math.round(grosze));
+  const pln = Math.floor(abs / 100);
+  const gr = String(abs % 100).padStart(2, '0');
+  const intStr = String(pln).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return `${neg ? '−' : ''}${intStr},${gr}`;
+}
+
+function renderSchedule(res, t) {
+  const table = el('yearTable');
+  const tbody = el('scheduleBody');
+  const tfoot = el('scheduleFoot');
+  table.classList.toggle('hide-ppk', !res.config.ppkEnabled);
+  const scroller = table.closest('.table-scroll');
+  if (scroller) {
+    requestAnimationFrame(() => {
+      scroller.classList.toggle('has-overflow', scroller.scrollWidth > scroller.clientWidth + 2);
+    });
+  }
+  tbody.textContent = '';
+  tfoot.textContent = '';
+
+  for (const row of res.months) {
+    const tr = document.createElement('tr');
+    const isMilestone = row.month === res.milestones.pit0ExhaustedMonth ||
+      row.month === res.milestones.bracket32Month ||
+      row.month === res.milestones.zusCapMonth;
+    if (isMilestone) tr.className = 'is-milestone';
+
+    const cells = [
+      String(row.month),
+      formatNum(row.netto),
+      formatNum(row.brutto),
+      formatNum(row.zusTotal),
+      formatNum(row.nfz),
+      formatNum(row.pitAdvance),
+      formatNum(row.ppkEmployee)
+    ];
+    cells.forEach((val, idx) => {
+      const td = document.createElement('td');
+      if (idx === 0) td.className = 'sticky-col';
+      if (idx > 0) {
+        td.className = idx === 6 ? 'num-col ppk-col' : 'num-col';
+        td.dir = 'ltr';
+      }
+      td.textContent = val;
+      tr.append(td);
+    });
+    tbody.append(tr);
+  }
+
+  const trFoot = document.createElement('tr');
+  const footCells = [
+    t.colTotal,
+    formatNum(res.totals.netto),
+    formatNum(res.totals.brutto),
+    formatNum(res.totals.zusTotal),
+    formatNum(res.totals.nfz),
+    formatNum(res.totals.pitAdvance),
+    formatNum(res.totals.ppkEmployee)
+  ];
+  footCells.forEach((val, idx) => {
+    const td = document.createElement('td');
+    if (idx === 0) td.className = 'sticky-col';
+    if (idx > 0) {
+      td.className = idx === 6 ? 'num-col ppk-col' : 'num-col';
+      td.dir = 'ltr';
+    }
+    td.textContent = val;
+    trFoot.append(td);
+  });
+  tfoot.append(trFoot);
+}
+
+let lastResult = null;
+
+function render() {
+  const t = currentMessages();
+  const res = calculatePayroll(state);
+  lastResult = res;
+  const m = res.monthly;
+
+  // Cross-year reviewDue warning (R130)
+  const warnBox = el('lawReviewWarn');
+  if (isLawReviewOverdue(new Date())) {
+    warnBox.textContent = t.reviewWarn.replace('{due}', LAW_META.reviewDue);
+    warnBox.hidden = false;
+  } else {
+    warnBox.hidden = true;
+  }
+
+  // Direction-aware labels
+  const isNettoMode = state.direction === 'netto';
+  el('amountLabel').textContent = isNettoMode ? t.amountLabelNetto : t.amountLabelBrutto;
+  el('amountSub').textContent = isNettoMode ? t.amountSubNetto : t.amountSubBrutto;
+  el('heroLabel').textContent = isNettoMode ? t.heroLabelBrutto : t.heroLabelNetto;
+  el('heroOutput').textContent = formatPln(isNettoMode ? m.brutto : m.netto);
+
+  const ratioPct = m.brutto > 0 ? ((m.netto / m.brutto) * 100).toFixed(1) : '0.0';
+  el('heroSub').textContent = isNettoMode
+    ? t.heroSubNetto.replace('{netto}', formatPln(m.netto)).replace('{employer}', formatPln(m.employerTotal))
+    : t.heroSubBrutto.replace('{brutto}', formatPln(m.brutto)).replace('{pct}', ratioPct);
+
+  const pill = el('bracketPill');
+  pill.classList.remove('is-32');
+  if (m.bracket === 'pit0') {
+    pill.textContent = t.pillPit0;
+  } else if (m.bracket === '32' || m.bracket === '12/32') {
+    pill.textContent = t.pill32;
+    pill.classList.add('is-32');
+  } else {
+    pill.textContent = t.pill12;
+  }
+
+  // Proportion bar
+  const denom = Math.max(1, m.brutto);
+  const pNet = (m.netto / denom) * 100;
+  const pZus = (m.zusTotal / denom) * 100;
+  const pNfz = (m.nfz / denom) * 100;
+  const pPit = (m.pitAdvance / denom) * 100;
+  const pPpk = (m.ppkEmployee / denom) * 100;
+  el('segNetto').style.width = `${pNet.toFixed(2)}%`;
+  el('segZus').style.width = `${pZus.toFixed(2)}%`;
+  el('segNfz').style.width = `${pNfz.toFixed(2)}%`;
+  el('segPit').style.width = `${pPit.toFixed(2)}%`;
+  el('segPpk').style.width = `${pPpk.toFixed(2)}%`;
+
+  // 4 Chips
+  el('chipZusVal').textContent = formatPln(m.zusTotal);
+  el('chipNfzVal').textContent = formatPln(m.nfz);
+  el('chipPitVal').textContent = formatPln(m.pitAdvance);
+  const fourthLabel = el('chipFourthLabel');
+  if (state.ppkEnabled) {
+    fourthLabel.className = 'chip-dot dot-ppk';
+    fourthLabel.textContent = t.chipPpk.replace('{pct}', (state.ppkEmpBps / 100).toFixed(1));
+    el('chipFourthVal').textContent = formatPln(m.ppkEmployee);
+  } else {
+    fourthLabel.className = 'chip-dot dot-employer';
+    fourthLabel.textContent = t.chipEmployer;
+    el('chipFourthVal').textContent = formatPln(m.employerTotal);
+  }
+
+  // Milestones hint
+  const hints = [];
+  if (res.milestones.pit0ExhaustedMonth) {
+    hints.push(t.milestonePit0.replace('{month}', res.milestones.pit0ExhaustedMonth));
+  }
+  if (res.milestones.bracket32Month) {
+    hints.push(t.milestone32.replace('{month}', res.milestones.bracket32Month));
+  }
+  if (res.milestones.zusCapMonth) {
+    hints.push(t.milestoneCap.replace('{month}', res.milestones.zusCapMonth));
+  }
+  const milestoneEl = el('milestoneHint');
+  if (hints.length) {
+    milestoneEl.textContent = hints.join(' · ');
+    milestoneEl.classList.add('is-warn');
+  } else {
+    milestoneEl.textContent = t.milestoneNone;
+    milestoneEl.classList.remove('is-warn');
+  }
+
+  renderPayslip(m, res.config, t);
+  renderSchedule(res, t);
+}
+
+// Event bindings
+el('dirBrutto').onclick = () => {
+  state = { ...state, direction: 'brutto' };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+el('dirNetto').onclick = () => {
+  state = { ...state, direction: 'netto' };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+
+el('amountInput').oninput = () => {
+  const raw = Number(el('amountInput').value.replace(',', '.'));
+  if (!Number.isFinite(raw)) return;
+  state = { ...state, amountGrosze: clampGrosze(Math.round(raw * 100), 0) };
+  saveState();
+  for (const btn of document.querySelectorAll('.preset-btn')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.preset) * 100 === state.amountGrosze));
+  }
+  render();
+};
+
+el('amountDown').onclick = () => {
+  state = { ...state, amountGrosze: clampGrosze(state.amountGrosze - 50_000, 0) };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+el('amountUp').onclick = () => {
+  state = { ...state, amountGrosze: clampGrosze(state.amountGrosze + 50_000, 0) };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+
+for (const btn of document.querySelectorAll('.preset-btn')) {
+  btn.onclick = () => {
+    const pln = Number(btn.dataset.preset);
+    state = { ...state, amountGrosze: clampGrosze(pln * 100, 1_000_000) };
+    saveState();
+    syncInputsFromState();
+    render();
+  };
+}
+
+el('youngToggle').onclick = () => {
+  state = { ...state, youngRelief: !state.youngRelief };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+
+el('ppkToggle').onclick = () => {
+  state = { ...state, ppkEnabled: !state.ppkEnabled };
+  saveState();
+  syncInputsFromState();
+  render();
+};
+
+el('kupSelect').onchange = () => {
+  state = { ...state, kupCommuter: el('kupSelect').value === '300' };
+  saveState();
+  render();
+};
+
+el('pit2Select').onchange = () => {
+  state = { ...state, pit2Mode: el('pit2Select').value };
+  saveState();
+  render();
+};
+
+el('yearSelect').onchange = () => {
+  state = { ...state, year: el('yearSelect').value === '2025' ? 2025 : 2026 };
+  saveState();
+  render();
+};
+
+el('ppkEmpInput').oninput = () => {
+  const pct = Number(el('ppkEmpInput').value);
+  if (!Number.isFinite(pct)) return;
+  state = normalizeConfig({ ...state, ppkEmpBps: Math.round(pct * 100) });
+  saveState();
+  render();
+};
+
+el('ppkErInput').oninput = () => {
+  const pct = Number(el('ppkErInput').value);
+  if (!Number.isFinite(pct)) return;
+  state = normalizeConfig({ ...state, ppkErBps: Math.round(pct * 100) });
+  saveState();
+  render();
+};
+
+el('copySummary').onclick = async () => {
+  if (!lastResult) return;
+  const t = currentMessages();
+  const m = lastResult.monthly;
+  const summary = [
+    `${t.appTitle} (${lastResult.config.year})`,
+    `${t.rowBrutto}: ${formatPln(m.brutto)}`,
+    `${t.rowZusSum}: ${formatPln(m.zusTotal)}`,
+    `${t.rowNfz}: ${formatPln(m.nfz)}`,
+    `${t.rowPitAdvance}: ${formatPln(m.pitAdvance)}`,
+    lastResult.config.ppkEnabled ? `${t.rowPpkEmp}: ${formatPln(m.ppkEmployee)}` : null,
+    `${t.rowNetto}: ${formatPln(m.netto)}`,
+    `${t.rowErTotal}: ${formatPln(m.employerTotal)}`
+  ].filter(Boolean).join('\n');
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(summary);
+      showToast(t.copiedSummary);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = summary;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? t.copiedSummary : t.shareFailed);
+  } catch {
+    showToast(t.shareFailed);
+  }
+};
+
+el('printBtn').onclick = () => {
+  if (typeof window.print === 'function') window.print();
+};
+
+el('exportCsvBtn').onclick = () => {
+  if (!lastResult) return;
+  const t = currentMessages();
+  const csv = buildPayrollCsv(lastResult, [
+    t.colMonth,
+    `${t.colBrutto} (PLN)`,
+    `${t.colZus} (PLN)`,
+    `${t.colNfz} (PLN)`,
+    `${t.colPit} (PLN)`,
+    `${t.colPpk} (PLN)`,
+    `${t.colNetto} (PLN)`,
+    `${t.chipEmployer} (PLN)`
+  ]);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', `pl-uop-${lastResult.config.year}.csv`);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t.csvExported);
+};
+
+el('resetBtn').onclick = () => {
+  const prev = { ...state };
+  state = { ...DEFAULT_STATE };
+  saveState();
+  syncInputsFromState();
+  render();
+  showToast(currentMessages().resetDone, prev, 3500);
+};
+
+// Mobile main tabs
+const workspace = document.querySelector('.workspace');
+el('tabCalc').onclick = () => {
+  workspace.dataset.activeTab = 'calc';
+  el('tabCalc').setAttribute('aria-selected', 'true');
+  el('tabSchedule').setAttribute('aria-selected', 'false');
+};
+el('tabSchedule').onclick = () => {
+  workspace.dataset.activeTab = 'schedule';
+  el('tabCalc').setAttribute('aria-selected', 'false');
+  el('tabSchedule').setAttribute('aria-selected', 'true');
+};
+
+// Detail sub-tabs (Payslip vs 12-Month)
+el('subTabPayslip').onclick = () => {
+  el('subTabPayslip').setAttribute('aria-selected', 'true');
+  el('subTabSchedule').setAttribute('aria-selected', 'false');
+  el('payslipPane').classList.add('is-active');
+  el('schedulePane').classList.remove('is-active');
+};
+el('subTabSchedule').onclick = () => {
+  el('subTabPayslip').setAttribute('aria-selected', 'false');
+  el('subTabSchedule').setAttribute('aria-selected', 'true');
+  el('payslipPane').classList.remove('is-active');
+  el('schedulePane').classList.add('is-active');
+};
+
+syncInputsFromState();
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'pl-pit-netto-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

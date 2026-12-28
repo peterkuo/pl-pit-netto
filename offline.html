@@ -773,6 +773,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .print-only-h2 { display: block !important; }
   .ratio-bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+body.amount-blocked :is(#heroCard,#detailCard) { display: none !important }
+.amount-error { font-size: .9rem; line-height: 1.45; background: #fff1d5; color: #733607; padding: 8px 10px; border-radius: 8px; overflow-wrap: anywhere }
+@media print { [hidden] { display: none !important; } }
+#amountInput[aria-invalid="true"] { outline: 2px solid #a43c1a }
+input[aria-invalid="true"] { outline: 2px solid #a43c1a }
 </style>
 </head>
 <body>
@@ -813,9 +819,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           <label id="amountLabel" for="amountInput" class="label" data-text="amountLabelBrutto">Gross monthly salary (Brutto, PLN)</label>
           <div class="stepper">
             <button id="amountDown" type="button" aria-label="-500 PLN">−500</button>
-            <input id="amountInput" type="number" size="1" inputmode="decimal" min="0" max="500000" step="100" value="10000" dir="ltr">
+            <input id="amountInput" type="number" size="1" inputmode="decimal" min="0" max="500000" step="0.01" value="10000" dir="ltr">
             <button id="amountUp" type="button" aria-label="+500 PLN">+500</button>
           </div>
+            <div id="amountError" class="amount-error" role="alert" hidden></div>
           <small id="amountSub" class="muted" data-text="amountSubBrutto">Monthly employment contract (Umowa o pracę) gross salary</small>
           <div class="preset-row" role="group" aria-label="Quick amounts">
             <button type="button" class="preset-btn" data-preset="4806" data-text="presetMin">4 806</button>
@@ -872,11 +879,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             <div class="ppk-rates">
               <label class="field">
                 <span data-text="ppkEmpLabel">Employee PPK (%)</span>
-                <input id="ppkEmpInput" type="number" size="1" inputmode="decimal" min="0.5" max="4.0" step="0.5" value="2.0" dir="ltr">
+                <input id="ppkEmpInput" type="number" size="1" inputmode="decimal" min="0.5" max="4.0" step="0.01" value="2.0" dir="ltr">
               </label>
               <label class="field">
                 <span data-text="ppkErLabel">Employer PPK (%)</span>
-                <input id="ppkErInput" type="number" size="1" inputmode="decimal" min="1.5" max="4.0" step="0.5" value="1.5" dir="ltr">
+                <input id="ppkErInput" type="number" size="1" inputmode="decimal" min="1.5" max="4.0" step="0.01" value="1.5" dir="ltr">
               </label>
             </div>
           </div>
@@ -1010,7 +1017,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-pit-netto&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-pit-netto&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
 Copyright (c) 2026 TaiOne
@@ -1041,7 +1048,7 @@ SOFTWARE.</pre></details>
     <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1546,6 +1553,7 @@ function computeMonthFromBrutto(bruttoGrosze, cfg, cum = { ytdZusBase: 0, ytdPit
 }
 
 function solveBruttoForNetto(targetNettoGrosze, cfg) {
+  if (targetNettoGrosze > MAX_GROSZE || computeMonthFromBrutto(MAX_GROSZE, cfg).netto < targetNettoGrosze) return null;
   const target = clampGrosze(targetNettoGrosze, 0);
   if (target === 0) return 0;
   let lo = target;
@@ -1566,7 +1574,8 @@ function solveBruttoForNetto(targetNettoGrosze, cfg) {
   const scanMin = Math.max(0, lo - 200);
   const scanMax = Math.min(MAX_GROSZE, lo + 200);
   for (let g = scanMin; g <= scanMax; g++) {
-    const diff = Math.abs(computeMonthFromBrutto(g, cfg).netto - target);
+    const diff = computeMonthFromBrutto(g, cfg).netto - target;
+    if (diff < 0) continue;
     if (diff < bestDiff) {
       bestDiff = diff;
       bestG = g;
@@ -1578,7 +1587,7 @@ function solveBruttoForNetto(targetNettoGrosze, cfg) {
       }
     }
   }
-  return bestG;
+  return computeMonthFromBrutto(bestG, cfg).netto >= target ? bestG : null;
 }
 
 function calculatePayroll(input = {}) {
@@ -1587,6 +1596,7 @@ function calculatePayroll(input = {}) {
     ? solveBruttoForNetto(cfg.amountGrosze, cfg)
     : cfg.amountGrosze;
 
+  if (monthlyBrutto === null || input.amountGrosze > MAX_GROSZE) return {config:cfg,unreachable:true};
   let cum = { ytdZusBase: 0, ytdPit0Used: 0, ytdTaxBase: 0 };
   const months = [];
   let pit0ExhaustedMonth = null;
@@ -1891,8 +1901,8 @@ function syncInputsFromState() {
   el('kupSelect').value = state.kupCommuter ? '300' : '250';
   el('pit2Select').value = state.pit2Mode;
   el('yearSelect').value = String(state.year);
-  el('ppkEmpInput').value = (state.ppkEmpBps / 100).toFixed(1);
-  el('ppkErInput').value = (state.ppkErBps / 100).toFixed(1);
+  el('ppkEmpInput').value = (state.ppkEmpBps / 100).toFixed(2);
+  el('ppkErInput').value = (state.ppkErBps / 100).toFixed(2);
   for (const btn of document.querySelectorAll('.preset-btn')) {
     btn.setAttribute('aria-pressed', String(Number(btn.dataset.preset) * 100 === state.amountGrosze));
   }
@@ -2049,7 +2059,53 @@ function render() {
   const isNettoMode = state.direction === 'netto';
   el('amountLabel').textContent = isNettoMode ? t.amountLabelNetto : t.amountLabelBrutto;
   el('amountSub').textContent = isNettoMode ? t.amountSubNetto : t.amountSubBrutto;
-  el('heroLabel').textContent = isNettoMode ? t.heroLabelBrutto : t.heroLabelNetto;
+  const limits = {
+  "amountInput": [
+    0,
+    500000,
+    2
+  ],
+  "ppkEmpInput": [
+    0.5,
+    4,
+    2
+  ],
+  "ppkErInput": [
+    1.5,
+    4,
+    2
+  ]
+};
+
+    let fieldError = '';
+    for (const [id, [min, max, digits]] of Object.entries(limits)) {
+      const input = el(id);
+      const value = input.value.trim().replace(',', '.');
+      const invalid = !input.disabled && (!/^\d+(?:\.\d+)?$/.test(value)
+        || (value.split('.')[1]?.length || 0) > digits || Number(value) < min || Number(value) > max);
+      input.setAttribute('aria-invalid', String(invalid));
+      if (invalid && !fieldError) {
+        const label = input.labels?.[0]?.textContent.trim() || id;
+        const hint = document.documentElement.lang.startsWith('en') ? 'Check' : 'Sprawdź pole';
+        fieldError = hint + ' · ' + label + ' · ' + min + '–' + max + (digits ? ' · Δ ' + 10 ** -digits : ' · Δ 1');
+      }
+    }
+    const amountIssue = Boolean(fieldError || res.unreachable);
+  document.body.classList.toggle('amount-blocked', amountIssue);
+  el('amountError').hidden = !amountIssue;
+  for (const button of document.querySelectorAll('#copySummary,#copyBtn,#copySummaryBtn,#exportCsv,#exportCsvBtn,#printBtn,#tabPayslip,#tabSchedule,#tabBreakdown')) button.disabled = amountIssue;
+  if (amountIssue) {
+    el('amountError').textContent = fieldError || (document.documentElement.lang.startsWith('pl') ? "Sprawdź kwotę. Cel jest poza zakresem do 500 000 zł brutto miesięcznie." : "Check the amount. Target unavailable within the PLN 500,000 monthly gross limit.");
+    for (const item of document.querySelectorAll('#heroOutput,#mhValue,#mNet,#valNet,#grossMonthlyOut,#netMonthly')) item.textContent = '—';
+    lastResult = null;
+    return;
+  }
+  const rates = [state.ppkEmpBps / 100, state.ppkErBps / 100];
+  for (const node of el('ppkToggle').querySelectorAll('[data-text]')) {
+    let j = 0;
+    node.textContent = t[node.dataset.text].replace(/\d+(?:[.,]\d+)?\s*%/g, () => rates[j++] + '%');
+  }
+  el('heroLabel').textContent = (isNettoMode ? t.heroLabelBrutto : t.heroLabelNetto) + (currentLang() === 'pl' ? ' · Styczeń' : ' · January');
   el('heroOutput').textContent = formatPln(isNettoMode ? m.brutto : m.netto);
 
   const ratioPct = m.brutto > 0 ? ((m.netto / m.brutto) * 100).toFixed(1) : '0.0';
@@ -2088,7 +2144,7 @@ function render() {
   const fourthLabel = el('chipFourthLabel');
   if (state.ppkEnabled) {
     fourthLabel.className = 'chip-dot dot-ppk';
-    fourthLabel.textContent = t.chipPpk.replace('{pct}', (state.ppkEmpBps / 100).toFixed(1));
+    fourthLabel.textContent = t.chipPpk.replace('{pct}', (state.ppkEmpBps / 100).toFixed(2));
     el('chipFourthVal').textContent = formatPln(m.ppkEmployee);
   } else {
     fourthLabel.className = 'chip-dot dot-employer';

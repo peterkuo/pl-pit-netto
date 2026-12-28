@@ -138,7 +138,7 @@ test('one portable file with same version and full license', () => {
   assert.doesNotMatch(staticHtml, /google-site-verification/i);
   assert.doesNotMatch(html, /goatcounter/i);
   assert.match(html, /id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer"/);
-  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=pl-pit-netto&amp;v=v001&amp;lang=en"/);
+  assert.equal(/id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=pl-pit-netto&amp;v=(v\d{3,})&amp;lang=en"/.exec(html)?.[1], release);
   const indexHtml = read('index.html');
   const fbVerMatch = /https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"'<>]*?(?:\?|&amp;|&)v=(v\d{3,})/.exec(indexHtml);
   if (fbVerMatch) assert.equal(fbVerMatch[1], release, 'feedback ?v= must match version.js (R142)');

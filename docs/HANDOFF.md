@@ -68,3 +68,10 @@ node tools/preview.mjs
 - **正式網址**：https://peterkuo.github.io/pl-pit-netto/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs pl-pit-netto --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## 2026-12-28 · v002 Beta · 修繕交接
+
+- 反推忽略月薪上限和整元 PIT 跳階。先驗可達性再掃描相鄰分位，回代一月實領，5783.91 對應 8000，500000 不列答案或匯出。 同步 PPK 參數，標註一月薪資口徑並阻擋無效提繳率。
+- 保留 v001 歷史及 Beta 語系，修復版僅本機提交。待獨立驗收通過後由發布員更新 Pages 與上架。
+- verify 與回歸 21 項通過，strict lint 0 error / 0 warn，smoke 8/8。Edge 1280×800、390×844 觸控模擬與單檔截圖，2.1 內評 92 分，零 P0／P1。
+- R105、R110、R099、R053、R203 通過。輸入即算，反推切一次方向。手機薪資單與一月反推一致，PPK 無效停算。

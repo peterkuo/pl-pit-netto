@@ -227,6 +227,7 @@ function computeMonthFromBrutto(bruttoGrosze, cfg, cum = { ytdZusBase: 0, ytdPit
 }
 
 function solveBruttoForNetto(targetNettoGrosze, cfg) {
+  if (targetNettoGrosze > MAX_GROSZE || computeMonthFromBrutto(MAX_GROSZE, cfg).netto < targetNettoGrosze) return null;
   const target = clampGrosze(targetNettoGrosze, 0);
   if (target === 0) return 0;
   let lo = target;
@@ -247,7 +248,8 @@ function solveBruttoForNetto(targetNettoGrosze, cfg) {
   const scanMin = Math.max(0, lo - 200);
   const scanMax = Math.min(MAX_GROSZE, lo + 200);
   for (let g = scanMin; g <= scanMax; g++) {
-    const diff = Math.abs(computeMonthFromBrutto(g, cfg).netto - target);
+    const diff = computeMonthFromBrutto(g, cfg).netto - target;
+    if (diff < 0) continue;
     if (diff < bestDiff) {
       bestDiff = diff;
       bestG = g;
@@ -259,7 +261,7 @@ function solveBruttoForNetto(targetNettoGrosze, cfg) {
       }
     }
   }
-  return bestG;
+  return computeMonthFromBrutto(bestG, cfg).netto >= target ? bestG : null;
 }
 
 function calculatePayroll(input = {}) {
@@ -268,6 +270,7 @@ function calculatePayroll(input = {}) {
     ? solveBruttoForNetto(cfg.amountGrosze, cfg)
     : cfg.amountGrosze;
 
+  if (monthlyBrutto === null || input.amountGrosze > MAX_GROSZE) return {config:cfg,unreachable:true};
   let cum = { ytdZusBase: 0, ytdPit0Used: 0, ytdTaxBase: 0 };
   const months = [];
   let pit0ExhaustedMonth = null;
